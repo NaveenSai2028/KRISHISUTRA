@@ -158,7 +158,7 @@ export const LanguageProvider = ({ children }) => {
       synth.speak(utter);
     };
 
-    const playOnlineNativeAudio = (nativeText) => {
+    const playOnlineNativeAudio = (nativeText, clientIdx = 0) => {
       const cleaned = sanitizeForSpeech(nativeText, targetLang);
       const chunks = splitIntoChunks(cleaned, 165);
       if (!chunks.length) {
@@ -166,6 +166,8 @@ export const LanguageProvider = ({ children }) => {
         return;
       }
 
+      const clients = ["tw-ob", "gtx"];
+      const activeClient = clients[clientIdx] || "tw-ob";
       let idx = 0;
       setIsSpeaking(true);
 
@@ -176,25 +178,34 @@ export const LanguageProvider = ({ children }) => {
           return;
         }
         const q = encodeURIComponent(chunks[idx]);
-        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=tw-ob&q=${q}`;
-        const audio = new Audio(url);
+        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=${activeClient}&ttsspeed=0.95&q=${q}`;
+        const audio = document.createElement("audio");
+        audio.referrerPolicy = "no-referrer";
+        audio.preload = "auto";
+        audio.src = url;
         audio.playbackRate = 0.98;
         audioRef.current = audio;
+
+        const handleFail = () => {
+          audioRef.current = null;
+          if (cancelledRef.current) return;
+          if (clientIdx + 1 < clients.length) {
+            playOnlineNativeAudio(nativeText, clientIdx + 1);
+          } else {
+            setIsSpeaking(false);
+            speakWithBrowserFallback();
+          }
+        };
 
         audio.onended = () => {
           idx += 1;
           playNext();
         };
-        audio.onerror = () => {
-          audioRef.current = null;
-          setIsSpeaking(false);
-          speakWithBrowserFallback();
-        };
-        audio.play().catch(() => {
-          audioRef.current = null;
-          setIsSpeaking(false);
-          speakWithBrowserFallback();
-        });
+        audio.onerror = handleFail;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(handleFail);
+        }
       };
 
       playNext();
@@ -235,7 +246,8 @@ export const LanguageProvider = ({ children }) => {
       speakWithBrowserFallback();
     };
 
-    if (window.speechSynthesis && (window.speechSynthesis.getVoices() || []).length === 0) {
+    // Run immediately inside user gesture so browser autoplay policy never blocks audio!
+    if (window.speechSynthesis && (window.speechSynthesis.getVoices() || []).length === 0 && targetLang === "en") {
       const handleVoices = () => {
         window.speechSynthesis.removeEventListener("voiceschanged", handleVoices);
         run();
@@ -246,7 +258,7 @@ export const LanguageProvider = ({ children }) => {
         run();
       }, 220);
     } else {
-      setTimeout(run, 30);
+      run();
     }
   };
 

@@ -172,6 +172,29 @@ export function generateCitedAnswer(question, lang = "en", appData = {}) {
     matchesAny(lower, GREETING_KEYWORDS) &&
     !crop && !wantsVehicle && !wantsBuyer && !wantsAdmin && !wantsCancel;
 
+  const wantsLangOnly =
+    matchesAny(lower, ["telugu", "tamil", "kannada", "hindi", "english", "తెలుగు", "தமிழ்", "ಕನ್ನಡ", "हिंदी", "తెలుగులో", "தமிழில்", "ಕನ್ನಡದಲ್ಲಿ", "हिंदी में"]) &&
+    !crop && !wantsVehicle && !wantsBuyer && !wantsAdmin && !wantsCancel;
+
+  // 0a. LANGUAGE SWITCH / SPEAK IN LANGUAGE REQUEST
+  if (wantsLangOnly) {
+    const enText =
+      "I am ready to help you! Ask me about the price of any crop like Rice, Wheat, Corn, Flowers, Coconuts, Tomato, Onion, Potato, Carrot, or Chilli, direct buyer quotes from Blinkit, JioMart, Hotels, Functions, and Vegetable Shops, or vehicle rentals like Tractor, Bolero, Eicher, and Tata Ace.";
+    const answer = localizeText(lang, {
+      en: enText,
+      te: "నేను తెలుగులో సహాయం చేయడానికి సిద్ధంగా ఉన్నాను! బియ్యం, గోధుమలు, మొక్కజొన్న, టమోటా, ఉల్లిపాయలు, బంగాళదుంప, పూలు, కొబ్బరి ధరలు లేదా బయ్యర్ కొటేషన్లు, వాహన అద్దెల గురించి అడగండి.",
+      ta: "நான் தமிழில் உதவ தயாராக உள்ளேன்! அரிசி, கோதுமை, தக்காளி, வெங்காயம், உருளைக்கிழங்கு, பூக்கள் விலை அல்லது வாகன வாடகை பற்றி கேளுங்கள்.",
+      kn: "ನಾನು ಕನ್ನಡದಲ್ಲಿ ಸಹಾಯ ಮಾಡಲು ಸಿದ್ಧನಿದ್ದೇನೆ! ಅಕ್ಕಿ, ಗೋಧಿ, ಟೊಮೆಟೊ, ಈರುಳ್ಳಿ, ಆಲೂಗಡ್ಡೆ, ಹೂವು ಬೆಲೆ ಅಥವಾ ವಾಹನ ಬಾಡಿಗೆ ಬಗ್ಗೆ ಕೇಳಿ.",
+      hi: "मैं हिंदी में मदद करने के लिए तैयार हूँ! चावल, गेहूँ, टमाटर, प्याज़, आलू, फूलों के भाव या वाहन किराए के बारे में पूछें।",
+    });
+    return {
+      answer,
+      englishSpeech: enText,
+      targetTab: "overview",
+      citations: [{ label: "Farmer Hub (11 Crops)", refId: "ASK ANY CROP", targetTab: "overview" }],
+    };
+  }
+
   // 0. GREETING / HELP
   if (isGreeting) {
     const enText =
@@ -303,6 +326,24 @@ export function generateCitedAnswer(question, lang = "en", appData = {}) {
   }
 
   // 5. CROP-SPECIFIC PRICE + DIRECT BUYER QUOTATION (ALL 11 CROPS)
+  if (!crop && !wantsBuyer) {
+    const enText =
+      "Please mention a crop name like Rice, Wheat, Corn, Flowers, Coconuts, Vegetables, Tomato, Carrot, Onion, Potato, or Chilli, a buyer like Blinkit, JioMart, Hotel, or Function, or a quantity in quintals for a vehicle recommendation.";
+    const answer = localizeText(lang, {
+      en: enText,
+      te: "దయచేసి ఏ పంట లేదా కూరగాయ పేరు చెప్పండి — బియ్యం, గోధుమలు, మొక్కజొన్న, పూలు, కొబ్బరి, టమోటా, క్యారెట్, ఉల్లిపాయలు, బంగాళదుంప, లేదా మిరపకాయలు — లేదంటే వాహన అద్దె కోసం క్వింటాళ్లు చెప్పండి.",
+      ta: "தயவுசெய்து பயிர் பெயரைச் சொல்லுங்கள் — அரிசி, கோதுமை, மக்காச்சோளம், பூக்கள், தேங்காய், தக்காளி, கேரட், வெங்காயம், உருளைக்கிழங்கு, அல்லது மிளகாய்.",
+      kn: "ದಯವಿಟ್ಟು ಬೆಳೆ ಹೆಸರು ಹೇಳಿ — ಅಕ್ಕಿ, ಗೋಧಿ, ಮೆಕ್ಕೆಜೋಳ, ಹೂವು, ತೆಂಗಿನಕಾಯಿ, ಟೊಮೆಟೊ, ಕ್ಯಾರೆಟ್, ಈರುಳ್ಳಿ, ಆಲೂಗಡ್ಡೆ, ಅಥವಾ ಮೆಣಸಿನಕಾಯಿ.",
+      hi: "कृपया फसल का नाम बताएं — चावल, गेहूँ, मक्का, फूल, नारियल, टमाटर, गाजर, प्याज़, आलू, या मिर्च — या वाहन सुझाव के लिए क्विंटल बताएं।",
+    });
+    return {
+      answer,
+      englishSpeech: enText,
+      targetTab: "overview",
+      citations: [{ label: "All 11 Crops & Rates", refId: "FARMER HUB", targetTab: "overview" }],
+    };
+  }
+
   const activeCrop = crop || CROPS.find((c) => c.id === "tomato") || CROPS[0];
   const localCropName = translateCropName(activeCrop.id, lang);
   const activeMandis = MANDIS.filter((m) => m.distanceKm > 0);
