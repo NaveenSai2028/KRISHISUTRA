@@ -50,6 +50,11 @@ export default function Sidebar({
   const { t, tr } = useLanguage();
   const { authUser, logoutUser } = useAppData();
 
+  const isAdmin = authUser?.role === "admin";
+  const visibleGroups = NAV_GROUPS.filter(
+    (group) => group.title !== "Records & Control" || isAdmin
+  );
+
   const handleSelect = (id) => {
     setActiveTab(id);
     setMobileOpen(false);
@@ -119,7 +124,7 @@ export default function Sidebar({
 
         {/* Navigation Groups */}
         <nav className="relative z-10 flex-1 overflow-y-auto ks-scroll px-3 py-4 space-y-5">
-          {NAV_GROUPS.map((group) => (
+          {visibleGroups.map((group) => (
             <div key={group.title}>
               {!isMini && (
                 <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200/45">

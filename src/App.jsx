@@ -48,8 +48,6 @@ function MainApp() {
       setActiveTab("buyer_market");
     } else if (authUser?.role === "vehicle") {
       setActiveTab("agri_ride");
-    } else if (authUser?.role === "reverse") {
-      setActiveTab("registrations");
     } else {
       setActiveTab("overview");
     }
@@ -64,15 +62,32 @@ function MainApp() {
     return <LoginPage />;
   }
 
+  const isAdmin = authUser?.role === "admin";
+  const visibleMobileTabs = isAdmin
+    ? MOBILE_TABS
+    : MOBILE_TABS.filter((tab) => tab.id !== "registrations" && tab.id !== "admin");
+
+  const handleNavigate = (tabId) => {
+    if (!isAdmin && (tabId === "admin" || tabId === "registrations")) {
+      setActiveTab("overview");
+      return;
+    }
+    setActiveTab(tabId);
+  };
+
   const handleSelectMandiForTransport = (mandi) => {
     setSelectedMandiForFlow(mandi);
     setActiveTab("agri_ride");
   };
 
   const handleVoiceActionTrigger = (actionType) => {
-    const allowed = ["overview", "sell_engine", "buyer_market", "agri_ride", "registrations", "admin"];
+    const allowed = isAdmin
+      ? ["overview", "sell_engine", "buyer_market", "agri_ride", "registrations", "admin"]
+      : ["overview", "sell_engine", "buyer_market", "agri_ride"];
     if (allowed.includes(actionType)) {
       setActiveTab(actionType);
+    } else {
+      setActiveTab("overview");
     }
   };
 
@@ -80,7 +95,7 @@ function MainApp() {
     <div className="min-h-screen w-full flex text-slate-900 selection:bg-emerald-200 selection:text-emerald-950">
       <Sidebar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={handleNavigate}
         collapsed={sidebarCollapsed}
         setCollapsed={setSidebarCollapsed}
         mobileOpen={mobileMenuOpen}
@@ -100,7 +115,7 @@ function MainApp() {
         <main className="flex-1 w-full max-w-[1400px] mx-auto p-3.5 sm:p-6 lg:p-8">
           {activeTab === "overview" && (
             <OverviewHub
-              onNavigate={setActiveTab}
+              onNavigate={handleNavigate}
               onOpenVoiceModal={() => setIsVoiceOpen(true)}
             />
           )}
@@ -108,7 +123,7 @@ function MainApp() {
           {activeTab === "sell_engine" && (
             <SmartSellingEngine
               onSelectMandiForTransport={handleSelectMandiForTransport}
-              onSelectMandiForQueue={() => setActiveTab("buyer_market")}
+              onSelectMandiForQueue={() => handleNavigate("buyer_market")}
             />
           )}
 
@@ -118,9 +133,9 @@ function MainApp() {
             <AgriRideLogistics preselectedMandi={selectedMandiForFlow} />
           )}
 
-          {activeTab === "registrations" && <RegistrationsHub />}
+          {activeTab === "registrations" && isAdmin && <RegistrationsHub />}
 
-          {activeTab === "admin" && <AdminHub />}
+          {activeTab === "admin" && isAdmin && <AdminHub />}
         </main>
 
         <footer className="hidden lg:block px-8 py-4 border-t border-slate-200/70 bg-white/50 text-xs text-slate-500">
@@ -140,14 +155,14 @@ function MainApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
-        <div className="grid grid-cols-6 h-16 px-1">
-          {MOBILE_TABS.map((tab) => {
+        <div className={`grid ${isAdmin ? "grid-cols-6" : "grid-cols-4"} h-16 px-1`}>
+          {visibleMobileTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleNavigate(tab.id)}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-xl my-1 transition ${
                   active ? "text-emerald-700 bg-emerald-50" : "text-slate-500"
                 }`}

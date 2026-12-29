@@ -178,7 +178,7 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
         {[
           { label: t("activeBuyerQuotes"), value: buyers.length, icon: Handshake, tone: "bg-indigo-50 text-indigo-700 border-indigo-200", target: "buyer_market" },
           { label: t("rentalVehicles"), value: vehicleOwners.length, icon: Truck, tone: "bg-amber-50 text-amber-700 border-amber-200", target: "agri_ride" },
-          { label: t("reverseLotsOpen"), value: reverseListings.length, icon: ShieldCheck, tone: "bg-pink-50 text-pink-700 border-pink-200", target: "registrations" },
+          { label: t("reverseLotsOpen"), value: reverseListings.length, icon: ShieldCheck, tone: "bg-pink-50 text-pink-700 border-pink-200", target: authUser?.role === "admin" ? "registrations" : "buyer_market" },
         ].map((k) => {
           const Icon = k.icon;
           return (
@@ -275,8 +275,14 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
           {[
             { id: "buyer_market", title: t("tabBuyerMarket"), desc: t("cardBuyerDesc"), btn: t("browseQuotations"), icon: Handshake, bg: "bg-indigo-50 text-indigo-700 border-indigo-200" },
             { id: "agri_ride", title: t("tabAgriRide"), desc: t("cardVehicleDesc"), btn: t("rentVehicleBtn"), icon: Truck, bg: "bg-amber-50 text-amber-700 border-amber-200" },
-            { id: "registrations", title: t("tabRegistrations"), desc: t("cardRegDesc"), btn: t("openForms"), icon: UserPlus, bg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-            { id: "admin", title: t("tabAdmin"), desc: t("cardAdminDesc"), btn: t("openAdmin"), icon: ShieldCheck, bg: "bg-slate-100 text-slate-800 border-slate-300" },
+            ...(authUser?.role === "admin"
+              ? [
+                  { id: "registrations", title: t("tabRegistrations"), desc: t("cardRegDesc"), btn: t("openForms"), icon: UserPlus, bg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                  { id: "admin", title: t("tabAdmin"), desc: t("cardAdminDesc"), btn: t("openAdmin"), icon: ShieldCheck, bg: "bg-slate-100 text-slate-800 border-slate-300" },
+                ]
+              : [
+                  { id: "sell_engine", title: t("tabSmartSelling"), desc: t("smartSellingSub"), btn: t("tabSmartSelling"), icon: Sparkles, bg: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+                ]),
           ].map((m) => {
             const Icon = m.icon;
             return (
