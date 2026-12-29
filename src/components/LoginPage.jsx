@@ -579,9 +579,6 @@ export default function LoginPage() {
                   🛡️ Admin View
                 </button>
               </div>
-              <div className="mt-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] font-semibold text-emerald-900">
-                {ROLE_PERKS[role]}
-              </div>
             </div>
           </div>
 
