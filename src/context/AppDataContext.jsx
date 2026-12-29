@@ -6,6 +6,11 @@ import {
   INITIAL_VEHICLE_OWNERS,
 } from "../data/mockData";
 
+const normalizePhone = (p = "") => {
+  const digits = String(p).replace(/\D/g, "");
+  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits || String(p).trim().toLowerCase();
+};
+
 const STORAGE_KEY = "krishisutra_v3_state";
 
 function loadInitialState() {
@@ -60,10 +65,12 @@ export function AppDataProvider({ children }) {
 
   const registerAccount = (account) => {
     const cleanPhone = (account.phone || "").trim();
+    const norm = normalizePhone(cleanPhone);
     const record = {
       id: `usr-${Date.now()}`,
       name: account.name || "",
       phone: cleanPhone,
+      phoneKey: norm,
       password: account.password || "",
       village: account.village || "Palamaner",
       role: account.role || "farmer",
@@ -71,18 +78,24 @@ export function AppDataProvider({ children }) {
       avatar: account.avatar || "",
     };
     setState((prev) => {
-      const exists = (prev.users || []).some((u) => u.phone === cleanPhone);
+      const exists = (prev.users || []).some((u) => normalizePhone(u.phone) === norm);
       const nextUsers = exists
-        ? prev.users.map((u) => (u.phone === cleanPhone ? { ...u, ...record } : u))
+        ? prev.users.map((u) => (normalizePhone(u.phone) === norm ? { ...u, ...record } : u))
         : [record, ...(prev.users || [])];
-      return { ...prev, users: nextUsers };
+      const nextState = { ...prev, users: nextUsers };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch {
+        // ignore quota errors
+      }
+      return nextState;
     });
     return record;
   };
 
   const authenticateAccount = (phone, password) => {
-    const cleanPhone = (phone || "").trim();
-    const found = (state.users || []).find((u) => u.phone === cleanPhone);
+    const norm = normalizePhone(phone);
+    const found = (state.users || []).find((u) => normalizePhone(u.phone) === norm);
     if (!found) return { ok: false, notFound: true };
     if (found.password !== password) {
       return { ok: false, notFound: false, error: "Incorrect password. Please try again." };
@@ -393,6 +406,7 @@ export function AppDataProvider({ children }) {
       deals: [],
       vehicleBookings: [],
       counterQuotes: [],
+      users: state.users || [],
       authUser: state.authUser,
     });
   };
