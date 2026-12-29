@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef } from "react";
+import React, { createContext, useContext, useState, useRef, useEffect } from "react";
 import { TRANSLATIONS } from "./translations";
 import { translateCropName, translateCategory, translateDynamicText } from "./dataTranslator";
 
@@ -97,6 +97,41 @@ export const LanguageProvider = ({ children }) => {
   const [voiceFallbackNotice, setVoiceFallbackNotice] = useState("");
   const audioRef = useRef(null);
   const cancelledRef = useRef(false);
+  const voicesRef = useRef([]);
+
+  // Eagerly preload native browser voices (fixes empty getVoices() race on Edge/Chrome)
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.speechSynthesis) return;
+    const synth = window.speechSynthesis;
+    const loadVoices = () => {
+      const list = synth.getVoices() || [];
+      if (list.length > 0) voicesRef.current = list;
+    };
+    loadVoices();
+    synth.onvoiceschanged = loadVoices;
+    return () => {
+      if (synth.onvoiceschanged === loadVoices) {
+        synth.onvoiceschanged = null;
+      }
+    };
+  }, []);
+
+  const getNativeVoice = (desiredTag) => {
+    const synth = window.speechSynthesis;
+    const list = voicesRef.current.length ? voicesRef.current : (synth ? synth.getVoices() || [] : []);
+    if (list.length > 0) voicesRef.current = list;
+    const short = desiredTag.split("-")[0].toLowerCase();
+    const tagLower = desiredTag.toLowerCase();
+    const exactMatches = list.filter((v) => v.lang.toLowerCase() === tagLower);
+    const shortMatches = list.filter((v) => v.lang.toLowerCase().startsWith(short));
+    const candidates = exactMatches.length ? exactMatches : shortMatches;
+    if (!candidates.length) return null;
+    // Prefer high-quality Natural / Online voices in Microsoft Edge when available
+    return (
+      candidates.find((v) => /natural|online|google/i.test(v.name)) ||
+      candidates[0]
+    );
+  };
 
   const t = (key) => TRANSLATIONS[lang]?.[key] || TRANSLATIONS.en[key] || key;
   const tr = (text) => translateDynamicText(text, lang);
@@ -217,18 +252,15 @@ export const LanguageProvider = ({ children }) => {
     const run = () => {
       if (cancelledRef.current) return;
       const synth = window.speechSynthesis;
-      const voices = synth ? synth.getVoices() || [] : [];
-      const exactNativeVoice =
-        voices.find((v) => v.lang.toLowerCase() === desiredTag.toLowerCase()) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith(desiredPrefix));
+      const exactNativeVoice = getNativeVoice(desiredTag);
 
-      // Tier 1: Installed native voice (best quality & offline — Edge/Android/Windows Pack)
+      // Tier 1: Installed / Edge Natural native voice (instant, free, unlimited)
       if (exactNativeVoice && synth) {
         const cleaned = sanitizeForSpeech(text, targetLang);
         const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.lang = exactNativeVoice.lang;
         utter.voice = exactNativeVoice;
-        utter.rate = 0.94;
+        utter.lang = desiredTag;
+        utter.rate = 0.9;
         utter.onstart = () => setIsSpeaking(true);
         utter.onend = () => setIsSpeaking(false);
         utter.onerror = () => {
@@ -239,7 +271,7 @@ export const LanguageProvider = ({ children }) => {
         return;
       }
 
-      // Tier 2: Real native-language audio stream for Telugu / Tamil / Kannada / Hindi
+      // Tier 2: Backup online native-language audio stream (only if no native voice found)
       if (targetLang !== "en") {
         playOnlineNativeAudio(text);
         return;
