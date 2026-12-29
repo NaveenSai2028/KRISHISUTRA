@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ks-bg: #f2f5f3;
+    --ks-sidebar: #071611;
+    --ks-sidebar-elev: #0d241c;
+    --ks-accent: #10b981;
+    --ks-accent-2: #14b8a6;
+    --ks-ink: #0f172a;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background-color: var(--ks-bg);
+    background-image:
+      radial-gradient(ellipse 65% 45% at 15% -5%, rgba(16, 185, 129, 0.11), transparent 65%),
+      radial-gradient(ellipse 55% 40% at 95% 0%, rgba(20, 184, 166, 0.09), transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 100%, rgba(245, 158, 11, 0.06), transparent 65%);
+    background-attachment: fixed;
+    color: var(--ks-ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    text-align: left;
+  }
+}
+
+/* Surface helpers */
+.ks-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.16);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.ks-card:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.05), 0 18px 34px -18px rgba(6, 78, 59, 0.18);
+}
+
+.ks-glass-dark {
+  background: linear-gradient(145deg, rgba(13, 36, 28, 0.95), rgba(7, 22, 17, 0.98));
+  border: 1px solid rgba(52, 211, 153, 0.14);
+}
+
+.ks-hero-mesh {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(52, 211, 153, 0.28), transparent 42%),
+    radial-gradient(circle at 12% 90%, rgba(20, 184, 166, 0.22), transparent 45%),
+    radial-gradient(circle at 60% 95%, rgba(245, 158, 11, 0.14), transparent 40%),
+    linear-gradient(135deg, #062118 0%, #0b3a2b 52%, #0d4a3a 100%);
+}
+
+/* Custom sleek scrollbars */
+.ks-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.ks-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ks-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 999px;
+}
+.ks-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 185, 129, 0.55);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Smooth entrance & ambient animations */
+@keyframes soft-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.88; transform: scale(1.02); }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer-slide {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 3s infinite ease-in-out;
+}
+
+.animate-fade-up {
+  animation: fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.ks-live-dot {
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7);
+  animation: live-ring 2s infinite;
+}
+
+@keyframes tractor-bob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -1.5px; }
+}
+
+.tractor-bob {
+  animation: tractor-bob 0.18s ease-in-out infinite;
+}
+
+@keyframes live-ring {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
+  70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
