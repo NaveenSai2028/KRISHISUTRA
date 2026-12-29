@@ -21,6 +21,7 @@ function loadInitialState() {
         deals: parsed.deals || [],
         vehicleBookings: parsed.vehicleBookings || [],
         counterQuotes: parsed.counterQuotes || [],
+        users: parsed.users || [],
         authUser: parsed.authUser || null,
       };
     }
@@ -35,6 +36,7 @@ function loadInitialState() {
     deals: [],
     vehicleBookings: [],
     counterQuotes: [],
+    users: [],
     authUser: null,
   };
 }
@@ -56,6 +58,38 @@ export function AppDataProvider({ children }) {
     setState((prev) => ({ ...prev, authUser: user }));
   };
 
+  const registerAccount = (account) => {
+    const cleanPhone = (account.phone || "").trim();
+    const record = {
+      id: `usr-${Date.now()}`,
+      name: account.name || "",
+      phone: cleanPhone,
+      password: account.password || "",
+      village: account.village || "Palamaner",
+      role: account.role || "farmer",
+      upiId: account.upiId || "",
+      avatar: account.avatar || "",
+    };
+    setState((prev) => {
+      const exists = (prev.users || []).some((u) => u.phone === cleanPhone);
+      const nextUsers = exists
+        ? prev.users.map((u) => (u.phone === cleanPhone ? { ...u, ...record } : u))
+        : [record, ...(prev.users || [])];
+      return { ...prev, users: nextUsers };
+    });
+    return record;
+  };
+
+  const authenticateAccount = (phone, password) => {
+    const cleanPhone = (phone || "").trim();
+    const found = (state.users || []).find((u) => u.phone === cleanPhone);
+    if (!found) return { ok: false, notFound: true };
+    if (found.password !== password) {
+      return { ok: false, notFound: false, error: "Incorrect password. Please try again." };
+    }
+    return { ok: true, user: found };
+  };
+
   const logoutUser = () => {
     setState((prev) => ({ ...prev, authUser: null }));
   };
@@ -68,6 +102,9 @@ export function AppDataProvider({ children }) {
       return {
         ...prev,
         authUser: nextUser,
+        users: (prev.users || []).map((u) =>
+          u.phone === oldPhone ? { ...u, ...updates } : u
+        ),
         farmers: prev.farmers.map((f) =>
           f.phone === oldPhone
             ? { ...f, name: nextUser.name || f.name, phone: nextUser.phone || f.phone, village: nextUser.village || f.village, upiId: nextUser.upiId || f.upiId, avatar: nextUser.avatar ?? f.avatar }
@@ -366,6 +403,8 @@ export function AppDataProvider({ children }) {
         ...state,
         loginUser,
         logoutUser,
+        registerAccount,
+        authenticateAccount,
         updateProfile,
         registerFarmer,
         registerBuyer,

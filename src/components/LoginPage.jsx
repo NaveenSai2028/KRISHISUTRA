@@ -13,6 +13,8 @@ import {
   Truck,
   Handshake,
   RefreshCcw,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
@@ -26,12 +28,22 @@ const ROLES = [
   { id: "admin", label: "Admin", emoji: "🛡️", desc: "Manage all records", color: "from-slate-700 to-slate-900" },
 ];
 
+const ROLE_PERKS = {
+  farmer: "You'll see: 11 live crop rates, Smart Selling AI, Direct Buyer Quotes & all available Rental Vehicles.",
+  buyer: "You'll see: Live farmer produce lots, Counter-bids & Quotation management for Shops, Hotels, Functions & Apps.",
+  vehicle: "Your vehicle (Tata Ace / Bolero / Tractor / Eicher) will appear immediately to Farmers inside Vehicle Rentals.",
+  reverse: "Your harvest lot will go live immediately so Buyers can send direct price quotations.",
+  admin: "Full access to Registrations, Admin Console, all users & 5% Profit Transaction Ledger.",
+};
+
 export default function LoginPage() {
   const {
     farmers,
     buyers,
     vehicleOwners,
     loginUser,
+    registerAccount,
+    authenticateAccount,
     registerFarmer,
     registerBuyer,
     registerVehicleOwner,
@@ -43,9 +55,11 @@ export default function LoginPage() {
   const [role, setRole] = useState("farmer");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [name, setName] = useState("");
   const [village, setVillage] = useState("");
-  const [extraField, setExtraField] = useState(""); // crop / business type / vehicle type / qty
+  const [extraField, setExtraField] = useState(""); // plate / qty
   const [vehicleType, setVehicleType] = useState("Tata Ace");
   const [buyerCat, setBuyerCat] = useState("veg_shop");
   const [error, setError] = useState("");
@@ -70,48 +84,80 @@ export default function LoginPage() {
         setError("Please enter your phone number or ID.");
         return;
       }
+      if (!password.trim()) {
+        setError("Please enter your password.");
+        return;
+      }
       const trimmed = phone.trim();
+      const authResult = authenticateAccount(trimmed, password);
+      if (authResult.ok) {
+        loginUser(authResult.user);
+        return;
+      }
+      if (!authResult.notFound) {
+        setError(authResult.error);
+        return;
+      }
+      // Fallback for pre-seeded demo phone numbers or Admin ID
       const existingFarmer = farmers.find((f) => f.phone === trimmed);
       const existingBuyer = buyers.find((b) => b.phone === trimmed);
       const existingVehicle = vehicleOwners.find((v) => v.phone === trimmed);
       const matched = existingFarmer || existingBuyer || existingVehicle;
-
-      loginUser({
-        name:
-          role === "admin"
-            ? "KrishiSutra Admin"
-            : matched?.name ||
-              matched?.contactPerson ||
-              matched?.ownerName ||
-              name.trim() ||
-              `${ROLES.find((r) => r.id === role)?.label} User`,
-        role,
-        phone: trimmed,
-        village:
-          matched?.village ||
-          matched?.location ||
-          matched?.hub ||
-          village.trim() ||
-          "Palamaner, Chittoor",
-        upiId: matched?.upiId || "",
-        avatar: matched?.avatar || "",
-      });
+      if (matched || role === "admin") {
+        loginUser({
+          name:
+            role === "admin"
+              ? "KrishiSutra Admin"
+              : matched?.name ||
+                matched?.contactPerson ||
+                matched?.ownerName ||
+                `${ROLES.find((r) => r.id === role)?.label} User`,
+          role,
+          phone: trimmed,
+          village:
+            matched?.village ||
+            matched?.location ||
+            matched?.hub ||
+            "Palamaner, Chittoor",
+          upiId: matched?.upiId || "",
+          avatar: matched?.avatar || "",
+        });
+        return;
+      }
+      setError("Account not found. Please switch to 'Register New' or use a 1-Tap Demo button.");
       return;
     }
 
     // Register mode
     if (!name.trim() || !phone.trim()) {
-      setError("Please enter your name and mobile number.");
+      setError("Please enter your name and phone number.");
       return;
     }
+    if (password.length < 4) {
+      setError("Please set a password with at least 4 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    const accountRecord = registerAccount({
+      name: name.trim(),
+      phone: phone.trim(),
+      password,
+      village: village.trim() || "Palamaner, Chittoor",
+      role,
+      upiId: `${name.trim().toLowerCase().replace(/\s+/g, "")}@upi`,
+    });
 
     if (role === "farmer") {
       registerFarmer({
         name: name.trim(),
         phone: phone.trim(),
         village: village.trim() || "Palamaner Rural",
-        crops: ["Tomato", "Vegetables"],
-        upiId: `${name.trim().toLowerCase().replace(/\s+/g, "")}@upi`,
+        crops: ["Rice", "Tomato", "Vegetables"],
+        upiId: accountRecord.upiId,
       });
     } else if (role === "buyer") {
       registerBuyer({
@@ -123,7 +169,7 @@ export default function LoginPage() {
         targetCrop: "tomato",
         cropName: "Tomato (Fresh Grade-A)",
         requiredQtyQuintals: 25,
-        offeredRatePerQtl: Number(extraField) || 2250,
+        offeredRatePerQtl: 2250,
       });
     } else if (role === "vehicle") {
       registerVehicleOwner({
@@ -131,7 +177,7 @@ export default function LoginPage() {
         phone: phone.trim(),
         hub: village.trim() || "Palamaner Bypass",
         vehicleType,
-        vehiclePlate: extraField.trim() || "AP 39 KS 2026",
+        vehiclePlate: extraField.trim().toUpperCase() || "AP 39 KS 2026",
       });
     } else if (role === "reverse") {
       registerReverseListing({
@@ -147,12 +193,8 @@ export default function LoginPage() {
       });
     }
 
-    loginUser({
-      name: name.trim(),
-      role,
-      phone: phone.trim(),
-      village: village.trim() || "Palamaner, Chittoor",
-    });
+    loginUser(accountRecord);
+    return;
   };
 
   return (
@@ -301,6 +343,9 @@ export default function LoginPage() {
                   );
                 })}
               </div>
+              <div className="mt-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] font-semibold text-emerald-900">
+                {ROLE_PERKS[role]}
+              </div>
             </div>
 
             {/* Form */}
@@ -344,12 +389,20 @@ export default function LoginPage() {
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
-                      type="password"
+                      type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter 4-digit PIN or password"
-                      className="w-full pl-10 pr-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                      placeholder="Enter your password"
+                      className="w-full pl-10 pr-10 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
                     />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((s) => !s)}
+                      className="p-1 text-slate-400 hover:text-slate-700 absolute right-3 top-1/2 -translate-y-1/2"
+                      aria-label="Toggle password visibility"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
                 </div>
               ) : (
@@ -371,21 +424,35 @@ export default function LoginPage() {
                   </div>
 
                   {role === "vehicle" ? (
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Vehicle Type
-                      </label>
-                      <select
-                        value={vehicleType}
-                        onChange={(e) => setVehicleType(e.target.value)}
-                        className="w-full px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                      >
-                        <option value="Tata Ace">Tata Ace (up to 13 Qtl)</option>
-                        <option value="Bolero">Bolero (up to 25 Qtl)</option>
-                        <option value="Tractor">Tractor (up to 45 Qtl)</option>
-                        <option value="Eicher">Eicher (up to 90 Qtl)</option>
-                      </select>
-                    </div>
+                    <>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Vehicle Type
+                        </label>
+                        <select
+                          value={vehicleType}
+                          onChange={(e) => setVehicleType(e.target.value)}
+                          className="w-full px-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                          <option value="Tata Ace">Tata Ace (up to 13 Qtl)</option>
+                          <option value="Bolero">Bolero (up to 25 Qtl)</option>
+                          <option value="Tractor">Tractor (up to 45 Qtl)</option>
+                          <option value="Eicher">Eicher (up to 90 Qtl)</option>
+                        </select>
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Vehicle Plate Number
+                        </label>
+                        <input
+                          type="text"
+                          value={extraField}
+                          onChange={(e) => setExtraField(e.target.value)}
+                          placeholder="e.g., AP 39 TK 2214"
+                          className="w-full px-4 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        />
+                      </div>
+                    </>
                   ) : role === "buyer" ? (
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -416,6 +483,45 @@ export default function LoginPage() {
                       />
                     </div>
                   ) : null}
+
+                  {/* Password Setup during Registration */}
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Set Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Min 4 characters"
+                        className="w-full pl-9 pr-9 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((s) => !s)}
+                        className="p-1 text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Confirm Password
+                    </label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type={showPassword ? "text" : "password"}
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        placeholder="Re-enter password"
+                        className="w-full pl-9 pr-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -472,6 +578,9 @@ export default function LoginPage() {
                 >
                   🛡️ Admin View
                 </button>
+              </div>
+              <div className="mt-2 px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-[11px] font-semibold text-emerald-900">
+                {ROLE_PERKS[role]}
               </div>
             </div>
           </div>

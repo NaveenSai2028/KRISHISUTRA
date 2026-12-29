@@ -269,6 +269,64 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
         </div>
       </section>
 
+      {/* LIVE REGISTERED RENTAL VEHICLES FOR FARMERS */}
+      <section className="ks-card rounded-3xl p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-black text-slate-900 text-sm sm:text-base uppercase tracking-wider flex items-center gap-2">
+              <Truck className="w-4 h-4 text-amber-600" />
+              <span>Available Rental Vehicles ({vehicleOwners.length})</span>
+            </h3>
+            <p className="text-xs text-slate-500">
+              Live list of registered Tata Ace, Bolero, Tractor & Eicher owners ready for pickup
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate("agri_ride")}
+            className="text-xs font-extrabold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+          >
+            <span>{t("rentVehicleBtn")}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {vehicleOwners.map((v) => (
+            <div key={v.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between gap-3">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                    {tr(v.vehicleType)}
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-slate-500">
+                    {v.vehiclePlate}
+                  </span>
+                </div>
+                <div className="font-black text-slate-900 text-sm">{v.ownerName}</div>
+                <div className="text-[11px] text-slate-600">📍 {v.hub}</div>
+                <div className="text-[11px] font-bold text-emerald-700">
+                  {v.capacityQtl} Qtl • ₹{v.baseFare} + ₹{v.perKmRate}/km
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <a
+                  href={`tel:${v.phone}`}
+                  className="py-1.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-[11px] font-bold text-center hover:bg-slate-100"
+                >
+                  {t("callBtn")}
+                </a>
+                <button
+                  onClick={() => onNavigate("agri_ride")}
+                  className="py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black"
+                >
+                  {t("bookNow")}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* QUICK LAUNCH MODULES + VEHICLE FLEET SNAPSHOT */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
