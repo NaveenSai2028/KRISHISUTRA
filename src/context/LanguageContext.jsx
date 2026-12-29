@@ -95,6 +95,7 @@ export const LanguageProvider = ({ children }) => {
   const [lang, setLang] = useState("en");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voiceFallbackNotice, setVoiceFallbackNotice] = useState("");
+  const [activeVoiceName, setActiveVoiceName] = useState("");
   const audioRef = useRef(null);
   const cancelledRef = useRef(false);
   const voicesRef = useRef([]);
@@ -126,8 +127,24 @@ export const LanguageProvider = ({ children }) => {
     const shortMatches = list.filter((v) => v.lang.toLowerCase().startsWith(short));
     const candidates = exactMatches.length ? exactMatches : shortMatches;
     if (!candidates.length) return null;
-    // Prefer high-quality Natural / Online voices in Microsoft Edge when available
+
+    // Prefer consistent warm FEMALE Natural voices across all 5 languages
+    // (avoids picking Mohan / Valluvar / Gagan / Madhur alphabetically first)
+    const femalePrefs = {
+      te: /shruti|ananya|chitra|female/i,
+      ta: /pallavi|vani|female/i,
+      kn: /sapna|female/i,
+      hi: /swara|kalpana|google.*हिन्दी|heera|female/i,
+      en: /neerja|heera|aria|jenny|zira|samantha|female/i,
+    };
+    const maleNames = /mohan|valluvar|gagan|madhur|prabhat|ravi|david|mark|george/i;
+    const femaleRegex = femalePrefs[short] || /female/i;
+
     return (
+      candidates.find((v) => femaleRegex.test(v.name) && /natural|online|google/i.test(v.name)) ||
+      candidates.find((v) => femaleRegex.test(v.name)) ||
+      candidates.find((v) => !maleNames.test(v.name) && /natural|online|google/i.test(v.name)) ||
+      candidates.find((v) => !maleNames.test(v.name)) ||
       candidates.find((v) => /natural|online|google/i.test(v.name)) ||
       candidates[0]
     );
@@ -254,30 +271,53 @@ export const LanguageProvider = ({ children }) => {
       const synth = window.speechSynthesis;
       const exactNativeVoice = getNativeVoice(desiredTag);
 
-      // Tier 1: Installed / Edge Natural native voice (instant, free, unlimited)
+      // Tier 1: Installed / Edge Natural FEMALE voice (chunked safely so TE/TA/KN never cut off)
       if (exactNativeVoice && synth) {
+        setActiveVoiceName(exactNativeVoice.name.replace(/Microsoft |Online \(Natural\) /g, "").trim());
         const cleaned = sanitizeForSpeech(text, targetLang);
-        const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.voice = exactNativeVoice;
-        utter.lang = desiredTag;
-        utter.rate = 0.9;
-        utter.onstart = () => setIsSpeaking(true);
-        utter.onend = () => setIsSpeaking(false);
-        utter.onerror = () => {
-          setIsSpeaking(false);
-          if (targetLang !== "en") playOnlineNativeAudio(text);
+        const chunks = splitIntoChunks(cleaned, 140);
+        if (!chunks.length) return;
+
+        let idx = 0;
+        const speakNext = () => {
+          if (cancelledRef.current) return;
+          if (idx >= chunks.length) {
+            setIsSpeaking(false);
+            return;
+          }
+          const utter = new SpeechSynthesisUtterance(chunks[idx]);
+          utter.voice = exactNativeVoice;
+          utter.lang = desiredTag;
+          utter.rate = 0.92;
+          utter.pitch = 1.02;
+          utter.onstart = () => setIsSpeaking(true);
+          utter.onend = () => {
+            idx += 1;
+            speakNext();
+          };
+          utter.onerror = (err) => {
+            // Ignore intentional cancel interruptions
+            if (err?.error === "canceled" || err?.error === "interrupted" || cancelledRef.current) return;
+            setIsSpeaking(false);
+            if (targetLang !== "en") playOnlineNativeAudio(text);
+          };
+          synth.speak(utter);
         };
-        synth.speak(utter);
+
+        // Brief breath after synth.cancel() prevents Edge Online voices dropping the utterance
+        setTimeout(speakNext, 60);
         return;
       }
 
       // Tier 2: Backup online native-language audio stream (only if no native voice found)
       if (targetLang !== "en") {
+        setActiveVoiceName(`Online ${targetLang.toUpperCase()} Voice`);
         playOnlineNativeAudio(text);
         return;
       }
 
       // Tier 3: English fallback
+      setActiveVoiceName("Default English Voice");
       speakWithBrowserFallback();
     };
 
@@ -299,7 +339,7 @@ export const LanguageProvider = ({ children }) => {
 
   return (
     <LanguageContext.Provider
-      value={{ lang, setLang, t, tr, trCrop, trCat, speakText, stopSpeaking, isSpeaking, voiceFallbackNotice }}
+      value={{ lang, setLang, t, tr, trCrop, trCat, speakText, stopSpeaking, isSpeaking, voiceFallbackNotice, activeVoiceName }}
     >
       {children}
     </LanguageContext.Provider>

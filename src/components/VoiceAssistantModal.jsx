@@ -37,7 +37,7 @@ function renderBoldText(text) {
 }
 
 export default function VoiceAssistantModal({ isOpen, onClose, onActionTrigger }) {
-  const { lang, setLang, speakText, isSpeaking, stopSpeaking, voiceFallbackNotice } = useLanguage();
+  const { lang, setLang, speakText, isSpeaking, stopSpeaking, voiceFallbackNotice, activeVoiceName } = useLanguage();
   const appData = useAppData();
 
   const [isListening, setIsListening] = useState(false);
@@ -200,10 +200,17 @@ export default function VoiceAssistantModal({ isOpen, onClose, onActionTrigger }
                   {/* AI Cited Answer Card */}
                   <div className="rounded-2xl rounded-tl-md bg-white border border-emerald-200 p-4 shadow-sm space-y-3">
                     <div className="flex items-start justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white px-2 py-0.5 rounded-md">
-                        <Sparkles className="w-3 h-3" />
-                        Cited AI • {item.lang.toUpperCase()}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-600 text-white px-2 py-0.5 rounded-md">
+                          <Sparkles className="w-3 h-3" />
+                          Cited AI • {item.lang.toUpperCase()}
+                        </span>
+                        {activeVoiceName && (
+                          <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                            🔊 {activeVoiceName}
+                          </span>
+                        )}
+                      </div>
                       <button
                         type="button"
                         onClick={() =>
