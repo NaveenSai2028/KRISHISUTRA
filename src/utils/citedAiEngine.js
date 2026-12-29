@@ -2,25 +2,91 @@ import { CROPS, MANDIS, VEHICLES, recommendVehicleForQty } from "../data/mockDat
 import { translateCropName, translateDynamicText } from "../context/dataTranslator.js";
 
 const CROP_KEYWORDS = {
-  rice: ["rice", "paddy", "sona", "biryani", "బియ్యం", "వరి", "அரிசி", "நெல்", "ಅಕ್ಕಿ", "ಭತ್ತ", "चावल", "धान"],
-  wheat: ["wheat", "sharbati", "lokwan", "atta", "flour", "గోధుమ", "గోధుమలు", "கோதுமை", "ಗೋಧಿ", "गेहूं", "गेहूँ"],
-  corn: ["corn", "maize", "sweet corn", "మొక్కజొన్న", "மக்காச்சோளம்", "ಮೆಕ್ಕೆಜೋಳ", "मक्का"],
-  flowers: ["flower", "flowers", "marigold", "jasmine", "rose", "garland", "పూలు", "పూల", "பூ", "பூக்கள்", "ಹೂ", "ಹೂವು", "फूल"],
-  coconut: ["coconut", "coconuts", "copra", "కొబ్బరి", "தேங்காய்", "ತೆಂಗಿನಕಾಯಿ", "नारियल"],
-  vegetables: ["vegetable", "vegetables", "greens", "veggie", "veggies", "కూరగాయలు", "காய்கறிகள்", "ತರಕಾರಿ", "सब्जी", "सब्ज़ियाँ"],
-  tomato: ["tomato", "tomatoes", "టమోటా", "టమాటా", "தக்காளி", "ಟೊಮೆಟೊ", "ಟೊಮಾಟೊ", "टमाटर"],
-  carrot: ["carrot", "carrots", "క్యారెట్", "கேரட்", "ಕ್ಯಾರೆಟ್", "गाजर"],
-  onion: ["onion", "onions", "ఉల్లి", "ఉల్లిపాయలు", "வெங்காயம்", "ಈರುಳ್ಳಿ", "प्याज", "प्याज़"],
-  potato: ["potato", "potatoes", "బంగాళదుంప", "ఆలూ", "உருளைக்கிழங்கு", "ಆಲೂಗಡ್ಡೆ", "आलू"],
-  chilli: ["chilli", "chillies", "chili", "pepper", "mirchi", "మిరప", "మిరపకాయలు", "மிளகாய்", "ಮೆಣಸಿನಕಾಯಿ", "मिर्च"],
+  rice: [
+    "rice", "paddy", "sona", "biryani", "biyyam",
+    "బియ్యం", "వరి", "రైస్", "రైసు", "సోనా మసూరి",
+    "அரிசி", "நெல்", "ரைஸ்",
+    "ಅಕ್ಕಿ", "ಭತ್ತ", "ರೈಸ್",
+    "चावल", "धान", "राइस",
+  ],
+  wheat: [
+    "wheat", "sharbati", "lokwan", "atta", "flour", "godhuma",
+    "గోధుమ", "గోధుమలు", "వీట్", "గోదుమ",
+    "கோதுமை", "வீட்",
+    "ಗೋಧಿ", "ವೀಟ್",
+    "गेहूं", "गेहूँ", "व्हीट", "आटा",
+  ],
+  corn: [
+    "corn", "maize", "sweet corn", "mokkajonna",
+    "మొక్కజొన్న", "కార్న్", "స్వీట్ కార్న్", "జొన్న",
+    "மக்காச்சோளம்", "கார்ன்",
+    "ಮೆಕ್ಕೆಜೋಳ", "ಕಾರ್ನ್",
+    "मक्का", "कॉर्न", "भुट्टा",
+  ],
+  flowers: [
+    "flower", "flowers", "marigold", "jasmine", "rose", "garland", "poolu",
+    "పూలు", "పూల", "ఫ్లవర్", "ఫ్లవర్స్", "పువ్వులు", "మల్లె", "బంతి",
+    "பூ", "பூக்கள்", "ஃபிளவர்",
+    "ಹೂ", "ಹೂವು", "ಫ್ಲವರ್", "ಫ್ಲವರ್ಸ್",
+    "फूल", "फ्लावर", "फ्लावर्स", "गेंदा",
+  ],
+  coconut: [
+    "coconut", "coconuts", "copra", "kobbari",
+    "కొబ్బరి", "కోకోనట్", "కొబ్బరికాయ", "కొబ్బరికాయలు",
+    "தேங்காய்", "கோகோநட்",
+    "ತೆಂಗಿನಕಾಯಿ", "ಕೊಬ್ಬರಿ", "ಕೋಕನಟ್",
+    "नारियल", "कोकोनट",
+  ],
+  vegetables: [
+    "vegetable", "vegetables", "greens", "veggie", "veggies", "kooragayalu",
+    "కూరగాయలు", "కూరగాయ", "వెజిటబుల్", "వెజిటబుల్స్",
+    "காய்கறிகள்", "காய்கறி", "வெஜிடபிள்",
+    "ತರಕಾರಿ", "ತರಕಾರಿಗಳು", "ವೆಜಿಟೇಬಲ್",
+    "सब्जी", "सब्ज़ी", "सब्ज़ियाँ", "सब्जियां", "वेजिटेबल",
+  ],
+  tomato: [
+    "tomato", "tomatoes", "tamata",
+    "టమోటా", "టమాటా", "టమాటో", "టమోటో", "టమాటాలు", "టమోటాలు",
+    "தக்காளி", "டொமேட்டோ", "டொமட்டோ",
+    "ಟೊಮೆಟೊ", "ಟೊಮಾಟೊ", "ಟಮೋಟೊ",
+    "टमाटर", "टोमैटो", "टमाटो",
+  ],
+  carrot: [
+    "carrot", "carrots",
+    "క్యారెట్", "క్యారెట్లు", "క్యారట్",
+    "கேரட்",
+    "ಕ್ಯಾರೆಟ್",
+    "गाजर", "कैरट",
+  ],
+  onion: [
+    "onion", "onions", "ullipaya",
+    "ఉల్లి", "ఉల్లిపాయ", "ఉల్లిపాయలు", "ఆనియన్", "ఆనియన్స్", "ఎర్రగడ్డ",
+    "வெங்காயம்", "ஆனியன்",
+    "ಈರುಳ್ಳಿ", "ಆನಿಯನ್",
+    "प्याज", "प्याज़", "अनियन",
+  ],
+  potato: [
+    "potato", "potatoes", "bangaladumpa", "aloo",
+    "బంగాళదుంప", "బంగాళాదుంప", "ఆలూ", "పొటాటో", "పొటేటో", "పొటాటోస్", "ఉర్లగడ్డ",
+    "உருளைக்கிழங்கு", "பொடேடோ", "பொட்டேட்டோ",
+    "ಆಲೂಗಡ್ಡೆ", "ಪೊಟ್ಯಾಟೊ", "ಪೊಟಾಟೊ",
+    "आलू", "पोटैटो", "पोटेटो",
+  ],
+  chilli: [
+    "chilli", "chillies", "chili", "pepper", "mirchi", "mirapa",
+    "మిరప", "మిరపకాయ", "మిరపకాయలు", "మిర్చి", "చిల్లీ", "చిల్లి",
+    "மிளகாய்", "சில்லி",
+    "ಮೆಣಸಿನಕಾಯಿ", "ಚಿಲ್ಲಿ",
+    "मिर्च", "मिर्ची", "चिली",
+  ],
 };
 
 const VEHICLE_KEYWORDS = [
   "vehicle", "truck", "rent", "transport", "tractor", "bolero", "eicher", "tata", "ace", "load", "fare", "pool", "auto",
-  "వాహనం", "వాహనాలు", "ట్రాక్టర్", "బొలెరో", "అద్దె", "రవాణా",
-  "வண்டி", "வாகனம்", "டிராக்டர்", "வாடகை",
-  "ವಾಹನ", "ಟ್ರ್ಯಾಕ್ಟರ್", "ಬೊಲೆರೊ", "ಬಾಡಿಗೆ", "ಸಾರಿಗೆ",
-  "वाहन", "गाड़ी", "ट्रैक्टर", "बोलेरो", "किराया", "भाड़ा",
+  "వాహనం", "వాహనాలు", "ట్రాక్టర్", "బొలెరో", "ఐషర్", "టాటా ఏస్", "వెహికల్", "రెంట్", "అద్దె", "రవాణా",
+  "வண்டி", "வாகனம்", "டிராக்டர்", "பொலெரோ", "வாடகை",
+  "ವಾಹನ", "ಟ್ರ್ಯಾಕ್ಟರ್", "ಬೊಲೆರೊ", "ಐಷರ್", "ಬಾಡಿಗೆ", "ಸಾರಿಗೆ",
+  "वाहन", "गाड़ी", "ट्रैक्टर", "बोलेरो", "आयशर", "टाटा एस", "किराया", "भाड़ा",
 ];
 
 const BUYER_KEYWORDS = [
@@ -52,15 +118,22 @@ const ADMIN_KEYWORDS = [
 /**
  * Safe keyword matcher:
  * - Uses strict word boundaries (\b) for ASCII/English words so:
- *   "rice" NEVER matches "price", "hi" NEVER matches "chilli"/"which",
- *   "mart" NEVER matches "smart", "app" NEVER matches "apply"!
- * - Uses substring matching for Indic scripts (Telugu, Tamil, Kannada, Hindi).
+ *   "rice" NEVER matches "price", "hi" NEVER matches "chilli"/"which".
+ * - For Indic scripts, checks whole-token match for short words that appear
+ *   inside "price" ("ప్రైస్" contains "రైస్", "प्राइस" contains "राइस",
+ *   "ಪ್ರೈಸ್" contains "ರೈಸ್", "ப்ரைஸ்" contains "ரைஸ்")!
  */
+const INDIC_EXACT_TOKENS = new Set(["రైస్", "రైసు", "ரைஸ்", "ರೈಸ್", "राइस"]);
+
 function matchesKeyword(textLower, word) {
   const w = word.toLowerCase();
   if (/^[\x00-\x7F]+$/.test(w)) {
     const escaped = w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     return new RegExp(`\\b${escaped}\\b`, "i").test(textLower);
+  }
+  if (INDIC_EXACT_TOKENS.has(w)) {
+    const tokens = textLower.split(/[\s,.;:!?'"()/-]+/).filter(Boolean);
+    return tokens.includes(w);
   }
   return textLower.includes(w);
 }

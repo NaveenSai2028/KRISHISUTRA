@@ -158,7 +158,7 @@ export const LanguageProvider = ({ children }) => {
       synth.speak(utter);
     };
 
-    const playOnlineNativeAudio = (nativeText, clientIdx = 0) => {
+    const playOnlineNativeAudio = (nativeText, endpointIdx = 0) => {
       const cleaned = sanitizeForSpeech(nativeText, targetLang);
       const chunks = splitIntoChunks(cleaned, 165);
       if (!chunks.length) {
@@ -166,8 +166,12 @@ export const LanguageProvider = ({ children }) => {
         return;
       }
 
-      const clients = ["tw-ob", "gtx"];
-      const activeClient = clients[clientIdx] || "tw-ob";
+      const endpoints = [
+        (q) => `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=tw-ob&ttsspeed=0.95&q=${q}`,
+        (q) => `https://translate.google.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=tw-ob&q=${q}`,
+        (q) => `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=gtx&q=${q}`,
+      ];
+      const buildUrl = endpoints[endpointIdx];
       let idx = 0;
       setIsSpeaking(true);
 
@@ -178,19 +182,18 @@ export const LanguageProvider = ({ children }) => {
           return;
         }
         const q = encodeURIComponent(chunks[idx]);
-        const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=${targetLang}&client=${activeClient}&ttsspeed=0.95&q=${q}`;
         const audio = document.createElement("audio");
         audio.referrerPolicy = "no-referrer";
         audio.preload = "auto";
-        audio.src = url;
+        audio.src = buildUrl(q);
         audio.playbackRate = 0.98;
         audioRef.current = audio;
 
         const handleFail = () => {
           audioRef.current = null;
           if (cancelledRef.current) return;
-          if (clientIdx + 1 < clients.length) {
-            playOnlineNativeAudio(nativeText, clientIdx + 1);
+          if (endpointIdx + 1 < endpoints.length) {
+            playOnlineNativeAudio(nativeText, endpointIdx + 1);
           } else {
             setIsSpeaking(false);
             speakWithBrowserFallback();
