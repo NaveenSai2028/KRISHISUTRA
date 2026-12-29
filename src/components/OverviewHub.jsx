@@ -14,12 +14,31 @@ import { CROPS, MANDIS, VEHICLES } from "../data/mockData";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
 
+const PLATFORM_FEE_RATE = 0.05;
+
 export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
   const { t, tr, trCrop } = useLanguage();
   const { authUser, buyers, reverseListings, vehicleOwners, deals } = useAppData();
 
   const topBuyer = [...buyers].sort((a, b) => b.offeredRatePerQtl - a.offeredRatePerQtl)[0];
   const activeMandis = MANDIS.filter((m) => m.distanceKm > 0);
+
+  // Farmer Total Sales calculation (all non-cancelled deals for current farmer)
+  const myActiveDeals = deals.filter(
+    (d) =>
+      d.status !== "Cancelled" &&
+      (!authUser?.name || d.farmerName === authUser.name)
+  );
+  const totalSalesGross = myActiveDeals.reduce(
+    (sum, d) => sum + (Number(d.totalAmount) || 0),
+    0
+  );
+  const totalQtySold = myActiveDeals.reduce(
+    (sum, d) => sum + (Number(d.qtyQtl) || 0),
+    0
+  );
+  const platformFee5 = Math.round(totalSalesGross * PLATFORM_FEE_RATE);
+  const farmerNetSales = totalSalesGross - platformFee5;
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-up">
@@ -123,6 +142,35 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
             );
           })}
         </div>
+      </section>
+
+      {/* FARMER TOTAL SALES SUMMARY CARD */}
+      <section className="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-900 text-white shadow-lg border border-emerald-500/30 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-300">
+            <TrendingUp className="w-3.5 h-3.5" />
+            <span>{t("totalSalesLabel")}</span>
+          </div>
+          <div className="flex flex-wrap items-baseline gap-3">
+            <span className="text-3xl sm:text-4xl font-black tracking-tight">
+              ₹{totalSalesGross.toLocaleString()}
+            </span>
+            <span className="text-xs font-bold text-emerald-200 bg-white/10 px-2.5 py-1 rounded-full">
+              {myActiveDeals.length} {t("dealsLabel")} • {totalQtySold} Qtl
+            </span>
+          </div>
+          <p className="text-xs text-emerald-100/80">
+            {t("farmerNetHint")}: <strong className="text-amber-300">₹{farmerNetSales.toLocaleString()}</strong> ({t("platformFee5")}: ₹{platformFee5.toLocaleString()})
+          </p>
+        </div>
+
+        <button
+          onClick={() => onNavigate("buyer_market")}
+          className="self-start lg:self-center px-5 py-2.5 rounded-2xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black transition shrink-0 flex items-center gap-1.5"
+        >
+          <span>{t("seeLiveQuotes")}</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
       </section>
 
       {/* LIVE KPI COUNTS (Registered Farmers removed from Farmer page) */}

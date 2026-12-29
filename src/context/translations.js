@@ -157,6 +157,12 @@ export const TRANSLATIONS = {
     adminSub: "Manage and verify every Farmer, Buyer (Vegetable Shops, Hotels, Functions, Blinkit, JioMart), Reverse Marketing lot, and Rental Vehicle owner in one place.",
     resetDemoData: "Reset Demo Data",
     searchPlaceholder: "Search name, phone, crop, city...",
+    totalSalesLabel: "Your Total Sales",
+    dealsLabel: "Deals",
+    farmerNetHint: "Net payout after 5% platform fee",
+    platformFee5: "5% Platform Fee",
+    totalAdminRevenue: "Admin Profit (5%)",
+    totalVolume: "Total Transaction Volume",
   },
 
   te: {
@@ -317,6 +323,12 @@ export const TRANSLATIONS = {
     adminSub: "రైతులు, బయ్యర్లు, రివర్స్ లాట్‌లు మరియు వాహన యజమానుల వివరాలను ఒకే చోట పర్యవేక్షించండి.",
     resetDemoData: "డెమో డేటా రీసెట్",
     searchPlaceholder: "పేరు, ఫోన్, పంట, ఊరు వెతకండి...",
+    totalSalesLabel: "మీ మొత్తం అమ్మకాలు",
+    dealsLabel: "డీల్స్",
+    farmerNetHint: "5% ప్లాట్‌ఫారమ్ ఫీజు తర్వాత నికర చెల్లింపు",
+    platformFee5: "5% ప్లాట్‌ఫారమ్ ఫీజు",
+    totalAdminRevenue: "అడ్మిన్ లాభం (5%)",
+    totalVolume: "మొత్తం లావాదేవీల విలువ",
   },
 
   ta: {
@@ -463,6 +475,12 @@ export const TRANSLATIONS = {
     adminSub: "அனைத்து விவசாயிகள், வாங்குபவர்கள் மற்றும் வாகனங்களை நிர்வகிக்கவும்.",
     resetDemoData: "டெமோ தரவு மீட்டமை",
     searchPlaceholder: "பெயர், எண், பயிர் தேடுக...",
+    totalSalesLabel: "உங்கள் மொத்த விற்பனை",
+    dealsLabel: "ஒப்பந்தங்கள்",
+    farmerNetHint: "5% தளக் கட்டணம் கழித்த நிகரத் தொகை",
+    platformFee5: "5% கட்டணம்",
+    totalAdminRevenue: "நிர்வாக லாபம் (5%)",
+    totalVolume: "மொத்த பரிவர்த்தனை மதிப்பு",
   },
 
   kn: {
@@ -609,6 +627,12 @@ export const TRANSLATIONS = {
     adminSub: "ಎಲ್ಲಾ ರೈತರು, ಖರೀದಿದಾರರು ಮತ್ತು ವಾಹನ ಮಾಲೀಕರನ್ನು ನಿರ್ವಹಿಸಿ.",
     resetDemoData: "ಡೆಮೊ ಡೇಟಾ ರಿಸೆಟ್",
     searchPlaceholder: "ಹೆಸರು, ಫೋನ್, ಬೆಳೆ ಹುಡುಕಿ...",
+    totalSalesLabel: "ನಿಮ್ಮ ಒಟ್ಟು ಮಾರಾಟ",
+    dealsLabel: "ಒಪ್ಪಂದಗಳು",
+    farmerNetHint: "5% ಪ್ಲಾಟ್‌ಫಾರ್ಮ್ ಶುಲ್ಕದ ನಂತರ ನಿವ್ವಳ ಪಾವತಿ",
+    platformFee5: "5% ಶುಲ್ಕ",
+    totalAdminRevenue: "ಅಡ್ಮಿನ್ ಲಾಭ (5%)",
+    totalVolume: "ಒಟ್ಟು ವಹಿವಾಟು ಮೌಲ್ಯ",
   },
 
   hi: {
@@ -755,5 +779,11 @@ export const TRANSLATIONS = {
     adminSub: "सभी किसान, खरीदार और वाहन मालिकों को एक जगह प्रबंधित करें।",
     resetDemoData: "डेमो डेटा रीसेट",
     searchPlaceholder: "नाम, फोन, फसल खोजें...",
+    totalSalesLabel: "आपकी कुल बिक्री",
+    dealsLabel: "सौदे",
+    farmerNetHint: "5% प्लेटफॉर्म शुल्क के बाद शुद्ध भुगतान",
+    platformFee5: "5% शुल्क",
+    totalAdminRevenue: "एडमिन लाभ (5%)",
+    totalVolume: "कुल लेनदेन मूल्य",
   },
 };
