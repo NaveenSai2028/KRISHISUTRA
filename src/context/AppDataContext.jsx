@@ -632,17 +632,42 @@ export function AppDataProvider({ children }) {
       ...prev,
       vehicleBookings: prev.vehicleBookings.map((b) =>
         b.id === bookingId && b.status !== "Cancelled"
-          ? { ...b, status: "Received", receivedAt }
+          ? { ...b, status: "Received", trackingProgress: 100, receivedAt }
           : b
       ),
     }));
     if (isSupabaseConfigured && supabase) {
       supabase
         .from("ks_vehicle_bookings")
-        .update({ status: "Received", received_at: receivedAt })
+        .update({ status: "Received", tracking_progress: 100, received_at: receivedAt })
         .eq("id", bookingId)
         .neq("status", "Cancelled")
         .then(({ error }) => logDbError("markVehicleReceived", error));
+    }
+  };
+
+  const updateVehicleTracking = (bookingId, patch = {}) => {
+    setState((prev) => ({
+      ...prev,
+      vehicleBookings: prev.vehicleBookings.map((b) =>
+        b.id === bookingId && b.status !== "Cancelled" ? { ...b, ...patch } : b
+      ),
+    }));
+    if (isSupabaseConfigured && supabase) {
+      const dbPatch = {};
+      if (patch.status !== undefined) dbPatch.status = patch.status;
+      if (patch.trackingProgress !== undefined) dbPatch.tracking_progress = Math.round(patch.trackingProgress);
+      if (patch.driverName !== undefined) dbPatch.driver_name = patch.driverName;
+      if (patch.driverPhone !== undefined) dbPatch.driver_phone = patch.driverPhone;
+      if (patch.plate !== undefined) dbPatch.plate = patch.plate;
+      if (Object.keys(dbPatch).length > 0) {
+        supabase
+          .from("ks_vehicle_bookings")
+          .update(dbPatch)
+          .eq("id", bookingId)
+          .neq("status", "Cancelled")
+          .then(({ error }) => logDbError("updateVehicleTracking", error));
+      }
     }
   };
 
@@ -779,6 +804,7 @@ export function AppDataProvider({ children }) {
         addVehicleBooking,
         cancelVehicleBooking,
         markVehicleReceived,
+        updateVehicleTracking,
         cancelReverseListing,
         toggleStatus,
         deleteItem,

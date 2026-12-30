@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Award,
   Gauge,
+  Navigation,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import {
@@ -22,6 +23,7 @@ import {
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
 import TractorSlider from "./TractorSlider";
+import LiveVehicleTracker from "./LiveVehicleTracker";
 
 export default function AgriRideLogistics({ preselectedMandi }) {
   const { t, tr, trCrop } = useLanguage();
@@ -32,15 +34,23 @@ export default function AgriRideLogistics({ preselectedMandi }) {
     addVehicleBooking,
     cancelVehicleBooking,
     markVehicleReceived,
+    updateVehicleTracking,
   } = useAppData();
 
   const [mode, setMode] = useState("rent"); // "rent" | "pool"
   const [selectedCropId, setSelectedCropId] = useState("tomato");
   const [quantityQtl, setQuantityQtl] = useState(20);
+  const [pickupLocation, setPickupLocation] = useState(authUser?.village || "Palamaner Farm Gate");
   const [selectedMandiId, setSelectedMandiId] = useState(preselectedMandi?.id || "madanapalle");
   const [manualVehicleId, setManualVehicleId] = useState(null);
   const [joinedPoolId, setJoinedPoolId] = useState(null);
   const [activeBooking, setActiveBooking] = useState(null);
+  const [trackingId, setTrackingId] = useState(null);
+
+  const trackedBooking = useMemo(
+    () => vehicleBookings.find((b) => b.id === trackingId) || null,
+    [vehicleBookings, trackingId]
+  );
 
   const chosenMandi = MANDIS.find((m) => m.id === selectedMandiId) || MANDIS[1];
   const chosenCrop = CROPS.find((c) => c.id === selectedCropId) || CROPS[0];
@@ -59,27 +69,31 @@ export default function AgriRideLogistics({ preselectedMandi }) {
     return exact.length > 0 ? exact : vehicleOwners;
   }, [vehicleOwners, selectedVehicle]);
 
-  const handleBookVehicle = (owner) => {
+  const handleBookVehicle = (owner, status = "Driver Assigned") => {
     const driver = owner || matchingOwners[0];
     const booking = addVehicleBooking({
       farmerName: authUser?.name || "Sivaiah Naidu",
       cropName: chosenCrop.name,
       qtyQtl: quantityQtl,
       vehicleType: selectedVehicle.name,
-      driverName: driver?.ownerName || "Assigned Driver",
+      driverName: status === "Requested" ? "Awaiting Nearby Driver" : driver?.ownerName || "Assigned Driver",
       driverPhone: driver?.phone || "+91 94409 12384",
-      plate: driver?.vehiclePlate || "AP 39 KS 2026",
+      plate: status === "Requested" ? "OPEN REQUEST" : driver?.vehiclePlate || "AP 39 KS 2026",
+      pickupLocation: pickupLocation.trim() || authUser?.village || "Palamaner Farm Gate",
       destination: chosenMandi.name,
       distanceKm: chosenMandi.distanceKm,
       fare: estimatedFare,
+      status,
+      trackingProgress: status === "Requested" ? 0 : 15,
     });
     setActiveBooking(booking);
+    setTrackingId(booking.id);
     confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } });
   };
 
   const handleJoinPool = (pool) => {
     setJoinedPoolId(pool.id);
-    addVehicleBooking({
+    const booking = addVehicleBooking({
       farmerName: authUser?.name || "Sivaiah Naidu",
       cropName: pool.crop,
       qtyQtl: pool.availableSpaceQtl,
@@ -87,10 +101,13 @@ export default function AgriRideLogistics({ preselectedMandi }) {
       driverName: `${pool.farmerName} (Shared Pool)`,
       driverPhone: "+91 94402 99001",
       plate: "SHARED POOL",
+      pickupLocation: pool.village,
       destination: pool.targetMandi,
       distanceKm: 28,
       fare: pool.pooledFareEach,
+      trackingProgress: 18,
     });
+    setTrackingId(booking.id);
     confetti({ particleCount: 70, spread: 65, origin: { y: 0.6 } });
   };
 
@@ -134,8 +151,24 @@ export default function AgriRideLogistics({ preselectedMandi }) {
           </div>
         </div>
 
-        {/* INTERACTIVE QUANTITY + CROP + DESTINATION BAR */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15">
+        {/* INTERACTIVE PICKUP + QUANTITY + CROP + DESTINATION BAR */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/15">
+          <div>
+            <label className="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1.5">
+              Pickup Location (Farm Gate)
+            </label>
+            <div className="relative">
+              <MapPin className="w-4 h-4 text-emerald-300 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={pickupLocation}
+                onChange={(e) => setPickupLocation(e.target.value)}
+                placeholder="Enter farm / village pickup"
+                className="w-full bg-slate-950/80 text-white font-bold text-sm rounded-xl pl-9 pr-3 py-2.5 border border-white/20 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+              />
+            </div>
+          </div>
+
           <div>
             <label className="block text-[10px] font-bold text-emerald-200 uppercase tracking-wider mb-1.5">
               {t("produceLabel")}
@@ -237,6 +270,13 @@ export default function AgriRideLogistics({ preselectedMandi }) {
           </div>
           <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
             <button
+              onClick={() => setTrackingId(activeBooking.id)}
+              className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black inline-flex items-center gap-1.5"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>Track Live</span>
+            </button>
+            <button
               onClick={() => {
                 cancelVehicleBooking(activeBooking.id, "Farmer", "Cancelled right after booking");
                 setActiveBooking(null);
@@ -253,6 +293,20 @@ export default function AgriRideLogistics({ preselectedMandi }) {
             </button>
           </div>
         </div>
+      )}
+
+      {/* RAPIDO-STYLE LIVE VEHICLE LOCATION TRACKING */}
+      {trackedBooking && (
+        <LiveVehicleTracker
+          booking={trackedBooking}
+          onUpdateTracking={updateVehicleTracking}
+          onMarkDelivered={(id) => markVehicleReceived(id)}
+          onCancel={(id) => {
+            cancelVehicleBooking(id, authUser?.role === "vehicle" ? "Driver" : "Farmer", "Cancelled before delivery");
+            setTrackingId(null);
+          }}
+          onClose={() => setTrackingId(null)}
+        />
       )}
 
       {mode === "rent" ? (
@@ -372,9 +426,17 @@ export default function AgriRideLogistics({ preselectedMandi }) {
                   Live list synced with Vehicle Registrations. Tap to book instantly.
                 </p>
               </div>
-              <span className="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                {matchingOwners.length} Ready
-              </span>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  onClick={() => handleBookVehicle(null, "Requested")}
+                  className="text-xs font-black px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 transition shadow-sm"
+                >
+                  Broadcast Request to Nearby Drivers
+                </button>
+                <span className="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {matchingOwners.length} Ready
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -519,26 +581,55 @@ export default function AgriRideLogistics({ preselectedMandi }) {
                     </div>
                   )}
                 </div>
-                {!isCancelled && !isDone && (
+                {!isCancelled && (
                   <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
-                      onClick={() => markVehicleReceived(b.id)}
-                      className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-black"
+                      onClick={() => setTrackingId(b.id)}
+                      className="px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-amber-300 text-[11px] font-black inline-flex items-center gap-1"
                     >
-                      Mark Delivered
+                      <Navigation className="w-3 h-3" />
+                      <span>{isDone ? "View Trip" : "Track Live"}</span>
                     </button>
-                    <button
-                      onClick={() => cancelVehicleBooking(b.id, "Farmer", "Cancelled before pickup")}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-[11px] font-black"
-                    >
-                      Farmer Cancel
-                    </button>
-                    <button
-                      onClick={() => cancelVehicleBooking(b.id, "Driver", "Driver unavailable")}
-                      className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-black"
-                    >
-                      Driver Cancel
-                    </button>
+                    {!isDone && b.status === "Requested" && (
+                      <button
+                        onClick={() => {
+                          const assigned = matchingOwners[0];
+                          updateVehicleTracking(b.id, {
+                            status: "Driver Assigned",
+                            trackingProgress: 15,
+                            driverName: assigned?.ownerName || authUser?.name || "Venkatesh Naidu",
+                            driverPhone: assigned?.phone || "+91 94409 12384",
+                            plate: assigned?.vehiclePlate || "AP 39 TK 2214",
+                          });
+                          setTrackingId(b.id);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-[11px] font-black"
+                      >
+                        Driver Accept
+                      </button>
+                    )}
+                    {!isDone && (
+                      <>
+                        <button
+                          onClick={() => markVehicleReceived(b.id)}
+                          className="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-black"
+                        >
+                          Mark Delivered
+                        </button>
+                        <button
+                          onClick={() => cancelVehicleBooking(b.id, "Farmer", "Cancelled before pickup")}
+                          className="px-2.5 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-[11px] font-black"
+                        >
+                          Farmer Cancel
+                        </button>
+                        <button
+                          onClick={() => cancelVehicleBooking(b.id, "Driver", "Driver unavailable")}
+                          className="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-black"
+                        >
+                          Driver Cancel
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
               </div>
