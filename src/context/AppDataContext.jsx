@@ -23,7 +23,9 @@ import {
 
 const normalizePhone = (p = "") => {
   const digits = String(p).replace(/\D/g, "");
-  return digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits || String(p).trim().toLowerCase();
+  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
+  return digits || String(p).trim().toLowerCase();
 };
 
 const STORAGE_KEY = "krishisutra_v3_state";
@@ -71,6 +73,10 @@ export function AppDataProvider({ children }) {
   const [state, setState] = useState(loadInitialState);
   const [dbStatus, setDbStatus] = useState(isSupabaseConfigured ? "connecting" : "local");
   const refreshTimerRef = useRef(null);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   // Persist local cache immediately (also serves offline fallback & authUser session)
   useEffect(() => {
@@ -89,6 +95,40 @@ export function AppDataProvider({ children }) {
     try {
       const remote = await fetchAllFromSupabase();
       if (!remote) return;
+
+      // Also push any legacy local-only users to Supabase once connected so they work cross-device
+      const remotePhoneKeys = new Set(remote.users.map((u) => u.phoneKey || normalizePhone(u.phone)));
+      const localOnlyUsers = [];
+      for (const localUser of stateRef.current.users || []) {
+        const key = localUser.phoneKey || normalizePhone(localUser.phone);
+        if (key && !remotePhoneKeys.has(key)) {
+          const passwordHash =
+            localUser.passwordHash ||
+            (localUser.password ? await hashPassword(localUser.password, key) : "");
+          if (passwordHash) {
+            const migrated = {
+              id: localUser.id || `usr-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+              name: localUser.name || "",
+              phone: localUser.phone || "",
+              phoneKey: key,
+              passwordHash,
+              village: localUser.village || "Palamaner",
+              role: localUser.role || "farmer",
+              upiId: localUser.upiId || "",
+              avatar: localUser.avatar || "",
+            };
+            localOnlyUsers.push(migrated);
+            remotePhoneKeys.add(key);
+          }
+        }
+      }
+      if (localOnlyUsers.length > 0) {
+        const { error: migErr } = await supabase
+          .from("ks_users")
+          .upsert(localOnlyUsers.map(mapUserToDb), { onConflict: "phone_key" });
+        if (migErr) logDbError("migrate local users", migErr);
+      }
+
       setState((prev) => ({
         ...prev,
         farmers: remote.farmers.length ? remote.farmers : prev.farmers,
@@ -98,7 +138,7 @@ export function AppDataProvider({ children }) {
         deals: remote.deals,
         vehicleBookings: remote.vehicleBookings,
         counterQuotes: remote.counterQuotes,
-        users: remote.users,
+        users: [...localOnlyUsers, ...remote.users],
       }));
       setDbStatus("synced");
     } catch (err) {
@@ -177,10 +217,14 @@ export function AppDataProvider({ children }) {
       const { error } = await supabase
         .from("ks_users")
         .upsert(mapUserToDb(record), { onConflict: "phone_key" });
-      logDbError("registerAccount", error);
+      if (error) {
+        logDbError("registerAccount", error);
+        return { ...record, synced: false, syncError: error.message || "Cloud save failed" };
+      }
+      setDbStatus("synced");
     }
 
-    return record;
+    return { ...record, synced: true };
   };
 
   const authenticateAccount = async (phone, password) => {

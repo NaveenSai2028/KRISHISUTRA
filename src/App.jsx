@@ -12,6 +12,7 @@ import RegistrationsHub from "./components/RegistrationsHub";
 import AdminHub from "./components/AdminHub";
 import VoiceAssistantModal from "./components/VoiceAssistantModal";
 import ProfileModal from "./components/ProfileModal";
+import SplashScreen from "./components/SplashScreen";
 import {
   Sprout,
   LayoutGrid,
@@ -190,10 +191,13 @@ function MainApp() {
 }
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
+
   return (
     <LanguageProvider>
       <AppDataProvider>
         <MainApp />
+        {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
       </AppDataProvider>
     </LanguageProvider>
   );

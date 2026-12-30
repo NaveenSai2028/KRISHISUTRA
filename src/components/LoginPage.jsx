@@ -41,6 +41,7 @@ export default function LoginPage() {
     farmers,
     buyers,
     vehicleOwners,
+    dbStatus,
     loginUser,
     registerAccount,
     authenticateAccount,
@@ -150,6 +151,11 @@ export default function LoginPage() {
       role,
       upiId: `${name.trim().toLowerCase().replace(/\s+/g, "")}@upi`,
     });
+
+    if (accountRecord && accountRecord.synced === false) {
+      setError(`Could not save account to cloud DB: ${accountRecord.syncError}. Please check your internet and try again.`);
+      return;
+    }
 
     if (role === "farmer") {
       registerFarmer({
@@ -582,8 +588,32 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400 text-center pt-5">
-            Mobile-friendly • Telugu, Tamil, Kannada, Hindi & English AI
+          <p className="text-[11px] text-slate-400 text-center pt-5 flex items-center justify-center gap-2 flex-wrap">
+            <span>Mobile-friendly • Telugu, Tamil, Kannada, Hindi & English AI</span>
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                dbStatus === "synced"
+                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                  : dbStatus === "connecting"
+                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                  : "bg-rose-50 text-rose-700 border border-rose-200"
+              }`}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  dbStatus === "synced"
+                    ? "bg-emerald-500"
+                    : dbStatus === "connecting"
+                    ? "bg-amber-500 animate-pulse"
+                    : "bg-rose-500"
+                }`}
+              />
+              {dbStatus === "synced"
+                ? "Cloud DB Live"
+                : dbStatus === "connecting"
+                ? "Connecting DB…"
+                : "DB Offline"}
+            </span>
           </p>
         </div>
       </div>

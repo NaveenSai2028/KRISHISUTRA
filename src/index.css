@@ -146,3 +146,167 @@
   70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
   100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
+
+/* Sparkle Wave Merge Opening Splash Animations */
+.ks-splash-bg {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(16, 185, 129, 0.22), transparent 45%),
+    radial-gradient(circle at 82% 70%, rgba(251, 191, 36, 0.16), transparent 42%),
+    linear-gradient(135deg, #041912 0%, #093224 52%, #0d4a3a 100%);
+  will-change: opacity, transform;
+}
+
+@keyframes splash-merge-out {
+  0% { opacity: 1; transform: scale(1); }
+  55% { opacity: 0.92; transform: scale(1.015); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+.ks-splash-merge-fade {
+  animation: splash-merge-out 0.98s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes merge-core-flash {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 0.95; transform: scale(1.35); }
+  100% { opacity: 0; transform: scale(4.8); }
+}
+
+.ks-merge-flash {
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(254, 240, 138, 0.72) 28%,
+    rgba(52, 211, 153, 0.42) 56%,
+    transparent 78%
+  );
+  animation: merge-core-flash 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes wave-ring-expand {
+  0% { opacity: 0.95; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(11.5); }
+}
+
+.ks-wave-ring-1 { animation: wave-ring-expand 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0s forwards; }
+.ks-wave-ring-2 { animation: wave-ring-expand 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards; }
+.ks-wave-ring-3 { animation: wave-ring-expand 0.95s cubic-bezier(0.16, 1, 0.3, 1) 0.28s forwards; }
+
+@keyframes sparkle-wave-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.28), calc(var(--ty) * 0.28)) scale(1.25) rotate(45deg);
+  }
+  65% {
+    opacity: 0.95;
+    transform: translate(calc(var(--tx) * 0.8), calc(var(--ty) * 0.8)) scale(0.95) rotate(135deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.15) rotate(210deg);
+  }
+}
+
+.ks-sparkle-particle {
+  animation: sparkle-wave-burst 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes ambient-twinkle {
+  0%, 100% { opacity: 0.18; transform: scale(0.75); }
+  50% { opacity: 0.82; transform: scale(1.25); }
+}
+
+.ks-ambient-twinkle {
+  animation: ambient-twinkle 1.8s ease-in-out infinite;
+}
+
+@keyframes splash-pop {
+  0% { opacity: 0; transform: scale(0.6) translateY(14px); }
+  70% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ks-splash-emblem {
+  animation: splash-pop 0.56s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both;
+}
+
+@keyframes splash-ring-pulse {
+  0% { opacity: 0; transform: scale(0.72); }
+  50% { opacity: 0.75; transform: scale(1.08); }
+  100% { opacity: 0; transform: scale(1.38); }
+}
+
+.ks-splash-ring {
+  animation: splash-ring-pulse 1.5s ease-out 0.18s infinite;
+}
+
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ks-splash-fade-1 { animation: splash-rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) 0.04s both; }
+.ks-splash-fade-2 { animation: splash-rise 0.48s cubic-bezier(0.16, 1, 0.3, 1) 0.16s both; }
+.ks-splash-fade-3 { animation: splash-rise 0.46s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both; }
+.ks-splash-fade-4 { animation: splash-rise 0.46s cubic-bezier(0.16, 1, 0.3, 1) 0.42s both; }
+
+@keyframes splash-text-shimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+.ks-splash-shimmer {
+  background-size: 200% auto;
+  animation: splash-text-shimmer 2.1s linear infinite;
+}
+
+@keyframes splash-bar-fill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.ks-splash-progress {
+  animation: splash-bar-fill 1.62s cubic-bezier(0.22, 1, 0.36, 1) 0.06s forwards;
+}
+
+/* Farmer ↔ Buyer Handshake Connection Animations */
+@keyframes hs-slide-left {
+  0% { opacity: 0; transform: translateX(-22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes hs-slide-right {
+  0% { opacity: 0; transform: translateX(22px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes hs-clasp-bob {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  30% { transform: scale(1.07) rotate(-2.5deg); }
+  65% { transform: scale(1.05) rotate(2.5deg); }
+}
+
+@keyframes hs-dot-inward-left {
+  0% { left: 0%; opacity: 0; }
+  20% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { left: calc(100% - 10px); opacity: 0; }
+}
+
+@keyframes hs-dot-inward-right {
+  0% { right: 0%; opacity: 0; }
+  20% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { right: calc(100% - 10px); opacity: 0; }
+}
+
+.ks-hs-left { animation: hs-slide-left 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
+.ks-hs-right { animation: hs-slide-right 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both; }
+.ks-hs-clasp { animation: hs-clasp-bob 1.2s ease-in-out 0.35s infinite; }
+.ks-hs-dot-left { animation: hs-dot-inward-left 1.05s ease-in-out 0.25s infinite; }
+.ks-hs-dot-right { animation: hs-dot-inward-right 1.05s ease-in-out 0.25s infinite; }
