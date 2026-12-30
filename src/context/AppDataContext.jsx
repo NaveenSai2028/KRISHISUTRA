@@ -374,12 +374,14 @@ export function AppDataProvider({ children }) {
       veg_shop: "bg-emerald-600 text-white",
       hotel: "bg-indigo-700 text-white",
       function: "bg-pink-600 text-white",
+      other: "bg-slate-800 text-white",
     };
     const labelByCategory = {
       quick_commerce: "Quick Commerce App",
       veg_shop: "Vegetable Shop",
       hotel: "Hotel & Restaurant",
       function: "Functions & Events",
+      other: "Bulk Trader / Others",
     };
     const newEntry = {
       id: `buyer-${Date.now()}`,

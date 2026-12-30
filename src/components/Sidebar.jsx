@@ -14,6 +14,10 @@ import {
   X,
   LogOut,
   Zap,
+  Package,
+  CheckCircle2,
+  Receipt,
+  CalendarClock,
 } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAppData } from "../context/AppDataContext";
@@ -37,6 +41,54 @@ export const NAV_GROUPS = [
   },
 ];
 
+export const VEHICLE_NAV_GROUPS = [
+  {
+    title: "Vehicle Operations",
+    items: [
+      { id: "veh_live", fallback: "Live Location", icon: MapPin, badge: "GPS" },
+      { id: "veh_available", fallback: "Available Orders", icon: Package },
+      { id: "veh_running", fallback: "Running Orders", icon: Truck },
+      { id: "veh_completed", fallback: "Completed Orders", icon: CheckCircle2 },
+      { id: "veh_transactions", fallback: "Transaction History", icon: Receipt },
+    ],
+  },
+];
+
+export const BUYER_NAV_GROUPS = [
+  {
+    title: "Buyer Workspace",
+    items: [
+      { id: "ord_daily", fallback: "Daily Bids & Needs", icon: CalendarClock, badge: "Set" },
+      { id: "ord_live", fallback: "Live Location", icon: MapPin, badge: "Track" },
+      { id: "ord_available", fallback: "Available Orders", icon: Package },
+      { id: "ord_running", fallback: "Running Orders", icon: Handshake },
+      { id: "ord_completed", fallback: "Completed Orders", icon: CheckCircle2 },
+      { id: "ord_transactions", fallback: "Transaction History", icon: Receipt },
+    ],
+  },
+];
+
+export const REVERSE_NAV_GROUPS = [
+  {
+    title: "Reverse Market",
+    items: [
+      { id: "ord_live", fallback: "Live Location", icon: MapPin, badge: "Track" },
+      { id: "ord_available", fallback: "Available Lots", icon: Package },
+      { id: "ord_running", fallback: "Running Orders", icon: Handshake },
+      { id: "ord_completed", fallback: "Completed Orders", icon: CheckCircle2 },
+      { id: "ord_transactions", fallback: "Transaction History", icon: Receipt },
+    ],
+  },
+];
+
+export function getNavGroupsForRole(role) {
+  if (role === "vehicle") return VEHICLE_NAV_GROUPS;
+  if (role === "buyer") return BUYER_NAV_GROUPS;
+  if (role === "reverse") return REVERSE_NAV_GROUPS;
+  if (role === "admin") return NAV_GROUPS;
+  return NAV_GROUPS.filter((g) => g.title !== "Records & Control");
+}
+
 export default function Sidebar({
   activeTab,
   setActiveTab,
@@ -50,10 +102,7 @@ export default function Sidebar({
   const { t, tr } = useLanguage();
   const { authUser, logoutUser } = useAppData();
 
-  const isAdmin = authUser?.role === "admin";
-  const visibleGroups = NAV_GROUPS.filter(
-    (group) => group.title !== "Records & Control" || isAdmin
-  );
+  const visibleGroups = getNavGroupsForRole(authUser?.role);
 
   const handleSelect = (id) => {
     setActiveTab(id);
@@ -80,7 +129,7 @@ export default function Sidebar({
         {/* Brand */}
         <div className={`relative z-10 flex items-center ${isMini ? "justify-center px-2" : "justify-between px-4"} py-5 border-b border-white/10`}>
           <button
-            onClick={() => handleSelect("overview")}
+            onClick={() => handleSelect(visibleGroups[0]?.items[0]?.id || "overview")}
             className="flex items-center gap-3 text-left group focus:outline-none"
           >
             <div className="w-11 h-11 rounded-full bg-white overflow-hidden shadow-lg shadow-emerald-500/25 ring-2 ring-emerald-400/50 shrink-0 flex items-center justify-center">
@@ -132,14 +181,18 @@ export default function Sidebar({
             <div key={group.title}>
               {!isMini && (
                 <div className="px-3 mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-emerald-200/45">
-                  {group.title === "Farmer & Market" ? t("groupFarmerMarket") : t("groupRecordsControl")}
+                  {group.title === "Farmer & Market"
+                    ? t("groupFarmerMarket")
+                    : group.title === "Records & Control"
+                    ? t("groupRecordsControl")
+                    : group.title}
                 </div>
               )}
               <div className="space-y-1">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.id;
-                  const label = t(item.labelKey) || item.fallback;
+                  const label = item.labelKey ? t(item.labelKey) || item.fallback : item.fallback;
 
                   return (
                     <button

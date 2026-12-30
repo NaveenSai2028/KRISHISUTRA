@@ -2,7 +2,7 @@
 import { Menu, Mic, Globe, LogOut, Sparkles } from "lucide-react";
 import { useLanguage } from "../context/LanguageContext";
 import { useAppData } from "../context/AppDataContext";
-import { NAV_GROUPS } from "./Sidebar";
+import { getNavGroupsForRole } from "./Sidebar";
 import { TractorScrollTracker } from "./TractorSlider";
 
 const LANGUAGES = [
@@ -23,7 +23,7 @@ export default function Navbar({ activeTab, onOpenMobileMenu, onOpenVoiceModal, 
     .join("")
     .toUpperCase();
 
-  const allItems = NAV_GROUPS.flatMap((g) => g.items);
+  const allItems = getNavGroupsForRole(authUser?.role).flatMap((g) => g.items);
   const currentItem = allItems.find((i) => i.id === activeTab) || allItems[0];
   const ActiveIcon = currentItem?.icon || Sparkles;
 
@@ -47,7 +47,7 @@ export default function Navbar({ activeTab, onOpenMobileMenu, onOpenVoiceModal, 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="font-black text-slate-900 text-sm sm:text-base tracking-tight leading-snug py-0.5 truncate">
-                {t(currentItem.labelKey) || currentItem.fallback}
+                {currentItem?.labelKey ? t(currentItem.labelKey) || currentItem.fallback : currentItem?.fallback}
               </h1>
               <span className="hidden md:inline-flex items-center gap-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 ks-live-dot" />

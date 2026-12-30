@@ -477,6 +477,7 @@ export default function LoginPage() {
                         <option value="hotel">Hotel & Restaurant</option>
                         <option value="function">Function / Catering</option>
                         <option value="quick_commerce">Blinkit / JioMart App</option>
+                        <option value="other">Bulk Trader / Others</option>
                       </select>
                     </div>
                   ) : role === "reverse" ? (
@@ -589,6 +590,70 @@ export default function LoginPage() {
                   🛡️ Admin View
                 </button>
               </div>
+
+              {/* 5 Sample Buyer Accounts (Functions, Hotels, Veg Shop, Blinkit/JioMart, Bulk Trader) */}
+              {role === "buyer" && (
+                <div className="pt-2 space-y-1.5">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-amber-800">
+                    5 Sample Buyer Logins (Instant Demo)
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5">
+                    {[
+                      {
+                        label: "⚡ Blinkit / JioMart",
+                        name: "Blinkit Fresh Darkstore Hub",
+                        phone: "+91 98490 21401",
+                        village: "Palamaner Hub",
+                        style: "bg-yellow-50 border-yellow-300 text-amber-950",
+                      },
+                      {
+                        label: "🏨 Hotel Owner",
+                        name: "Grand Regency Hotel & Kitchens",
+                        phone: "+91 98491 77230",
+                        village: "NH-69 Plaza, Chittoor",
+                        style: "bg-indigo-50 border-indigo-200 text-indigo-900",
+                      },
+                      {
+                        label: "🎉 Function / Event",
+                        name: "SV Kalyana Mandapam & Events",
+                        phone: "+91 97044 88129",
+                        village: "Palamaner Bypass",
+                        style: "bg-pink-50 border-pink-200 text-pink-900",
+                      },
+                      {
+                        label: "🥦 Veg Shopkeeper",
+                        name: "Sri Lakshmi Fresh Vegetable Mart",
+                        phone: "+91 98482 11904",
+                        village: "Gandhi Road, Palamaner",
+                        style: "bg-emerald-50 border-emerald-200 text-emerald-900",
+                      },
+                      {
+                        label: "📦 Bulk Trader",
+                        name: "Chittoor Bulk Agri Traders",
+                        phone: "+91 94401 66712",
+                        village: "Chittoor Market Yard",
+                        style: "bg-slate-100 border-slate-300 text-slate-900",
+                      },
+                    ].map((sb) => (
+                      <button
+                        key={sb.phone}
+                        type="button"
+                        onClick={() =>
+                          loginUser({
+                            name: sb.name,
+                            role: "buyer",
+                            phone: sb.phone,
+                            village: sb.village,
+                          })
+                        }
+                        className={`px-2 py-2 rounded-xl border text-[10px] font-black transition active:scale-95 hover:shadow-sm ${sb.style}`}
+                      >
+                        {sb.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

@@ -10,17 +10,23 @@ import BuyerMarketplace from "./components/BuyerMarketplace";
 import AgriRideLogistics from "./components/AgriRideLogistics";
 import RegistrationsHub from "./components/RegistrationsHub";
 import AdminHub from "./components/AdminHub";
+import VehicleOwnerHub from "./components/VehicleOwnerHub";
+import BuyerReverseHub from "./components/BuyerReverseHub";
 import VoiceAssistantModal from "./components/VoiceAssistantModal";
 import ProfileModal from "./components/ProfileModal";
 import SplashScreen from "./components/SplashScreen";
 import {
-  Sprout,
   LayoutGrid,
   Sparkles,
   Handshake,
   Truck,
   UserPlus,
   ShieldCheck,
+  MapPin,
+  Package,
+  CheckCircle2,
+  Receipt,
+  CalendarClock,
 } from "lucide-react";
 
 const MOBILE_TABS = [
@@ -32,6 +38,31 @@ const MOBILE_TABS = [
   { id: "admin", label: "Admin", icon: ShieldCheck },
 ];
 
+const VEHICLE_MOBILE_TABS = [
+  { id: "veh_live", label: "Live", icon: MapPin },
+  { id: "veh_available", label: "Available", icon: Package },
+  { id: "veh_running", label: "Running", icon: Truck },
+  { id: "veh_completed", label: "Done", icon: CheckCircle2 },
+  { id: "veh_transactions", label: "Txns", icon: Receipt },
+];
+
+const BUYER_MOBILE_TABS = [
+  { id: "ord_daily", label: "Daily", icon: CalendarClock },
+  { id: "ord_live", label: "Live", icon: MapPin },
+  { id: "ord_available", label: "Orders", icon: Package },
+  { id: "ord_running", label: "Running", icon: Handshake },
+  { id: "ord_completed", label: "Done", icon: CheckCircle2 },
+  { id: "ord_transactions", label: "Txns", icon: Receipt },
+];
+
+const ORDER_MOBILE_TABS = [
+  { id: "ord_live", label: "Live", icon: MapPin },
+  { id: "ord_available", label: "Available", icon: Package },
+  { id: "ord_running", label: "Running", icon: Handshake },
+  { id: "ord_completed", label: "Done", icon: CheckCircle2 },
+  { id: "ord_transactions", label: "Txns", icon: Receipt },
+];
+
 function MainApp() {
   const { authUser } = useAppData();
   const [activeTab, setActiveTab] = useState("overview");
@@ -41,14 +72,16 @@ function MainApp() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [selectedMandiForFlow, setSelectedMandiForFlow] = useState(null);
 
-  // Land Admin directly on Admin Console on login
+  // Land each role directly on its clean workspace
   useEffect(() => {
     if (authUser?.role === "admin") {
       setActiveTab("admin");
-    } else if (authUser?.role === "buyer") {
-      setActiveTab("buyer_market");
     } else if (authUser?.role === "vehicle") {
-      setActiveTab("agri_ride");
+      setActiveTab("veh_live");
+    } else if (authUser?.role === "buyer") {
+      setActiveTab("ord_daily");
+    } else if (authUser?.role === "reverse") {
+      setActiveTab("ord_live");
     } else {
       setActiveTab("overview");
     }
@@ -63,12 +96,35 @@ function MainApp() {
     return <LoginPage />;
   }
 
-  const isAdmin = authUser?.role === "admin";
-  const visibleMobileTabs = isAdmin
+  const role = authUser?.role || "farmer";
+  const isAdmin = role === "admin";
+  const isVehicle = role === "vehicle";
+  const isBuyer = role === "buyer";
+  const isReverse = role === "reverse";
+
+  const visibleMobileTabs = isVehicle
+    ? VEHICLE_MOBILE_TABS
+    : isBuyer
+    ? BUYER_MOBILE_TABS
+    : isReverse
+    ? ORDER_MOBILE_TABS
+    : isAdmin
     ? MOBILE_TABS
     : MOBILE_TABS.filter((tab) => tab.id !== "registrations" && tab.id !== "admin");
 
   const handleNavigate = (tabId) => {
+    if (isVehicle && !tabId.startsWith("veh_")) {
+      setActiveTab("veh_live");
+      return;
+    }
+    if (isBuyer && !tabId.startsWith("ord_")) {
+      setActiveTab("ord_daily");
+      return;
+    }
+    if (isReverse && !tabId.startsWith("ord_")) {
+      setActiveTab("ord_live");
+      return;
+    }
     if (!isAdmin && (tabId === "admin" || tabId === "registrations")) {
       setActiveTab("overview");
       return;
@@ -82,6 +138,14 @@ function MainApp() {
   };
 
   const handleVoiceActionTrigger = (actionType) => {
+    if (isVehicle) {
+      setActiveTab("veh_live");
+      return;
+    }
+    if (isBuyer || isReverse) {
+      setActiveTab("ord_available");
+      return;
+    }
     const allowed = isAdmin
       ? ["overview", "sell_engine", "buyer_market", "agri_ride", "registrations", "admin"]
       : ["overview", "sell_engine", "buyer_market", "agri_ride"];
@@ -114,29 +178,37 @@ function MainApp() {
         />
 
         <main className="flex-1 w-full max-w-[1400px] mx-auto p-3.5 sm:p-6 lg:p-8">
-          {activeTab === "overview" && (
-            <OverviewHub
-              onNavigate={handleNavigate}
-              onOpenVoiceModal={() => setIsVoiceOpen(true)}
-            />
+          {isVehicle ? (
+            <VehicleOwnerHub activeSection={activeTab} />
+          ) : isBuyer || isReverse ? (
+            <BuyerReverseHub role={role} activeSection={activeTab} />
+          ) : (
+            <>
+              {activeTab === "overview" && (
+                <OverviewHub
+                  onNavigate={handleNavigate}
+                  onOpenVoiceModal={() => setIsVoiceOpen(true)}
+                />
+              )}
+
+              {activeTab === "sell_engine" && (
+                <SmartSellingEngine
+                  onSelectMandiForTransport={handleSelectMandiForTransport}
+                  onSelectMandiForQueue={() => handleNavigate("buyer_market")}
+                />
+              )}
+
+              {activeTab === "buyer_market" && <BuyerMarketplace />}
+
+              {activeTab === "agri_ride" && (
+                <AgriRideLogistics preselectedMandi={selectedMandiForFlow} />
+              )}
+
+              {activeTab === "registrations" && isAdmin && <RegistrationsHub />}
+
+              {activeTab === "admin" && isAdmin && <AdminHub />}
+            </>
           )}
-
-          {activeTab === "sell_engine" && (
-            <SmartSellingEngine
-              onSelectMandiForTransport={handleSelectMandiForTransport}
-              onSelectMandiForQueue={() => handleNavigate("buyer_market")}
-            />
-          )}
-
-          {activeTab === "buyer_market" && <BuyerMarketplace />}
-
-          {activeTab === "agri_ride" && (
-            <AgriRideLogistics preselectedMandi={selectedMandiForFlow} />
-          )}
-
-          {activeTab === "registrations" && isAdmin && <RegistrationsHub />}
-
-          {activeTab === "admin" && isAdmin && <AdminHub />}
         </main>
 
         <footer className="hidden lg:block px-8 py-4 border-t border-slate-200/70 bg-white/50 text-xs text-slate-500">
@@ -160,7 +232,7 @@ function MainApp() {
 
       {/* MOBILE BOTTOM NAVIGATION BAR */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-xl border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
-        <div className={`grid ${isAdmin ? "grid-cols-6" : "grid-cols-4"} h-16 px-1`}>
+        <div className={`grid ${isAdmin || isBuyer ? "grid-cols-6" : isVehicle || isReverse ? "grid-cols-5" : "grid-cols-4"} h-16 px-1`}>
           {visibleMobileTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;

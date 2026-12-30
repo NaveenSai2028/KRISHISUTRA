@@ -229,6 +229,109 @@ export default function AdminHub() {
         })}
       </div>
 
+      {/* UNIFIED AVAILABLE LISTS SNAPSHOT (Farmers • Vehicles • Buyers • Reverse Market) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+        {/* Available Farmers */}
+        <div className="ks-card rounded-3xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-emerald-600" />
+              Available Farmers
+            </h4>
+            <button onClick={() => setSection("farmers")} className="text-[11px] font-bold text-emerald-700 hover:underline">
+              {farmers.length} Total →
+            </button>
+          </div>
+          <div className="space-y-1.5 max-h-48 overflow-y-auto ks-scroll pr-1">
+            {farmers.map((f) => (
+              <div key={f.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{f.name}</div>
+                  <div className="text-slate-500 truncate">{f.village}</div>
+                </div>
+                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">
+                  {f.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Available Rental Vehicles */}
+        <div className="ks-card rounded-3xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <Truck className="w-3.5 h-3.5 text-amber-600" />
+              Rental Vehicles
+            </h4>
+            <button onClick={() => setSection("vehicles")} className="text-[11px] font-bold text-emerald-700 hover:underline">
+              {vehicleOwners.length} Total →
+            </button>
+          </div>
+          <div className="space-y-1.5 max-h-48 overflow-y-auto ks-scroll pr-1">
+            {vehicleOwners.map((v) => (
+              <div key={v.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{v.ownerName}</div>
+                  <div className="text-slate-500 truncate">{v.vehicleType} • {v.vehiclePlate}</div>
+                </div>
+                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 shrink-0">
+                  {v.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Buyers & Quotes */}
+        <div className="ks-card rounded-3xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+              Buyers
+            </h4>
+            <button onClick={() => setSection("buyers")} className="text-[11px] font-bold text-emerald-700 hover:underline">
+              {buyers.length} Total →
+            </button>
+          </div>
+          <div className="space-y-1.5 max-h-48 overflow-y-auto ks-scroll pr-1">
+            {buyers.map((b) => (
+              <div key={b.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{b.company}</div>
+                  <div className="text-slate-500 truncate">{b.cropName}</div>
+                </div>
+                <span className="font-black text-emerald-700 shrink-0">₹{Number(b.offeredRatePerQtl).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Reverse Market Lots */}
+        <div className="ks-card rounded-3xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h4 className="font-black text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <Handshake className="w-3.5 h-3.5 text-rose-600" />
+              Reverse Market
+            </h4>
+            <button onClick={() => setSection("reverse")} className="text-[11px] font-bold text-emerald-700 hover:underline">
+              {reverseListings.length} Total →
+            </button>
+          </div>
+          <div className="space-y-1.5 max-h-48 overflow-y-auto ks-scroll pr-1">
+            {reverseListings.map((r) => (
+              <div key={r.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold text-slate-900 truncate">{r.cropName} ({r.qtyQtl} Qtl)</div>
+                  <div className="text-slate-500 truncate">{r.farmerName}</div>
+                </div>
+                <span className="font-black text-amber-700 shrink-0">₹{Number(r.expectedPrice).toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* SEARCH + CONTENT CARD */}
       <div className="ks-card rounded-3xl p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
