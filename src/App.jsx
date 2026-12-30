@@ -142,8 +142,12 @@ function MainApp() {
         <footer className="hidden lg:block px-8 py-4 border-t border-slate-200/70 bg-white/50 text-xs text-slate-500">
           <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
-                <Sprout className="w-3.5 h-3.5" />
+              <div className="w-7 h-7 rounded-full bg-white overflow-hidden ring-1 ring-emerald-600/30 shrink-0 flex items-center justify-center">
+                <img
+                  src="/krishisutra-logo.webp"
+                  alt="KrishiSutra Logo"
+                  className="w-full h-full object-cover scale-[1.78]"
+                />
               </div>
               <span className="font-bold text-slate-800">KrishiSutra</span>
               <span className="text-slate-400">•</span>

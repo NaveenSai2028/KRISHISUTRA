@@ -83,8 +83,12 @@ export default function Sidebar({
             onClick={() => handleSelect("overview")}
             className="flex items-center gap-3 text-left group focus:outline-none"
           >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/25 shrink-0">
-              <Sprout className="w-5 h-5 stroke-[2.5]" />
+            <div className="w-11 h-11 rounded-full bg-white overflow-hidden shadow-lg shadow-emerald-500/25 ring-2 ring-emerald-400/50 shrink-0 flex items-center justify-center">
+              <img
+                src="/krishisutra-logo.webp"
+                alt="KrishiSutra Logo"
+                className="w-full h-full object-cover scale-[1.78]"
+              />
             </div>
             {!isMini && (
               <div className="min-w-0">

@@ -216,8 +216,12 @@ export default function LoginPage() {
             {/* Top Brand Row + Language Pill */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-300 to-teal-500 text-slate-950 flex items-center justify-center shadow-lg shadow-emerald-400/25">
-                  <Sprout className="w-6 h-6 stroke-[2.5]" />
+                <div className="w-12 h-12 rounded-full bg-white overflow-hidden shadow-lg shadow-emerald-400/30 ring-2 ring-amber-300/60 shrink-0 flex items-center justify-center">
+                  <img
+                    src="/krishisutra-logo.webp"
+                    alt="KrishiSutra Logo"
+                    className="w-full h-full object-cover scale-[1.78]"
+                  />
                 </div>
                 <div>
                   <div className="font-black text-xl tracking-tight leading-none">

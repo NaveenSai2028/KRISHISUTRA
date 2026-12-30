@@ -244,9 +244,13 @@ export default function SplashScreen({ onFinish }) {
               isMerging ? "opacity-0 scale-105 blur-[3px]" : "opacity-100 scale-100"
             }`}
           >
-            <div className="ks-splash-fade-2 flex items-center justify-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-300 to-teal-500 text-[#051e16] flex items-center justify-center shadow-lg shadow-emerald-400/30">
-                <Sprout className="w-5 h-5 stroke-[2.5]" />
+            <div className="ks-splash-fade-2 flex items-center justify-center gap-3">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-white overflow-hidden shadow-[0_10px_28px_rgba(16,185,129,0.45)] ring-2 ring-amber-300/70 shrink-0 flex items-center justify-center">
+                <img
+                  src="/krishisutra-logo.webp"
+                  alt="KrishiSutra Logo"
+                  className="w-full h-full object-cover scale-[1.78]"
+                />
               </div>
               <h1 className="text-4xl sm:text-5xl font-black tracking-[-0.03em] leading-none text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.45)]">
                 Krishi
