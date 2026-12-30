@@ -15,7 +15,7 @@ import LiveVehicleTracker from "./LiveVehicleTracker";
 
 const FEE_RATE = 0.05;
 
-export default function VehicleOwnerHub({ activeSection = "veh_live" }) {
+export default function VehicleOwnerHub({ activeSection = "veh_live", onNavigate }) {
   const {
     authUser,
     farmers,
@@ -57,11 +57,10 @@ export default function VehicleOwnerHub({ activeSection = "veh_live" }) {
   const platformFee = Math.round(totalGross * FEE_RATE);
   const netEarnings = totalGross - platformFee;
 
+  // Only show genuinely active/accepted running trips in Live Location
   const activeTrip =
-    vehicleBookings.find((b) => b.id === selectedTripId) ||
+    runningOrders.find((b) => b.id === selectedTripId) ||
     runningOrders[0] ||
-    availableOrders[0] ||
-    completedOrders[0] ||
     null;
 
   const handleAcceptOrder = (booking) => {
@@ -75,6 +74,11 @@ export default function VehicleOwnerHub({ activeSection = "veh_live" }) {
       plate: myVeh?.vehiclePlate || "AP 39 TK 2214",
     });
     setSelectedTripId(booking.id);
+    onNavigate?.("veh_running");
+  };
+
+  const handleRejectOrder = (booking) => {
+    cancelVehicleBooking(booking.id, "Driver", "Rejected by driver");
   };
 
   return (
@@ -125,12 +129,22 @@ export default function VehicleOwnerHub({ activeSection = "veh_live" }) {
               onCancel={(id) => cancelVehicleBooking(id, "Driver", "Cancelled before pickup")}
             />
           ) : (
-            <div className="ks-card rounded-3xl p-8 text-center space-y-2">
+            <div className="ks-card rounded-3xl p-8 text-center space-y-3">
               <MapPin className="w-10 h-10 text-emerald-600 mx-auto" />
-              <h3 className="font-black text-slate-900 text-lg">No Active Trip Right Now</h3>
-              <p className="text-xs text-slate-500">
-                When a farmer books or broadcasts a transport request, their live pickup route will appear here.
+              <h3 className="font-black text-slate-900 text-lg">No Running Trip Right Now</h3>
+              <p className="text-xs text-slate-500 max-w-md mx-auto">
+                {availableOrders.length > 0
+                  ? `You have ${availableOrders.length} pending transport request(s) waiting in Available Orders. Accept one to move it to Running Orders & start live tracking!`
+                  : "When a farmer books or broadcasts a transport request, it appears in Available Orders for you to Accept or Reject."}
               </p>
+              {availableOrders.length > 0 && (
+                <button
+                  onClick={() => onNavigate?.("veh_available")}
+                  className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-black transition shadow"
+                >
+                  Open Available Orders ({availableOrders.length}) →
+                </button>
+              )}
             </div>
           )}
 
@@ -219,13 +233,13 @@ export default function VehicleOwnerHub({ activeSection = "veh_live" }) {
                       onClick={() => handleAcceptOrder(b)}
                       className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition"
                     >
-                      Accept Order & Start Tracking
+                      ✓ Accept Order
                     </button>
                     <button
-                      onClick={() => cancelVehicleBooking(b.id, "Driver", "Declined by driver")}
-                      className="px-3 py-2.5 rounded-xl bg-white border border-rose-300 text-rose-700 text-xs font-black"
+                      onClick={() => handleRejectOrder(b)}
+                      className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-black transition"
                     >
-                      Skip
+                      ✕ Reject
                     </button>
                   </div>
                 </div>

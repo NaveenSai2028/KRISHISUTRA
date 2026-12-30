@@ -269,17 +269,26 @@ export default function AdminHub() {
             </button>
           </div>
           <div className="space-y-1.5 max-h-48 overflow-y-auto ks-scroll pr-1">
-            {vehicleOwners.map((v) => (
-              <div key={v.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-bold text-slate-900 truncate">{v.ownerName}</div>
-                  <div className="text-slate-500 truncate">{v.vehicleType} • {v.vehiclePlate}</div>
+            {vehicleOwners.map((v) => {
+              const onTrip = vehicleBookings.some(
+                (b) =>
+                  (b.plate === v.vehiclePlate || b.driverPhone === v.phone) &&
+                  b.status !== "Requested" &&
+                  b.status !== "Received" &&
+                  b.status !== "Cancelled"
+              );
+              return (
+                <div key={v.id} className="p-2 rounded-xl bg-slate-50 border border-slate-100 text-[11px] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-900 truncate">{v.ownerName}</div>
+                    <div className="text-slate-500 truncate">{v.vehicleType} • {v.vehiclePlate}</div>
+                  </div>
+                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded-full shrink-0 ${onTrip ? "bg-emerald-600 text-white" : "bg-amber-100 text-amber-900"}`}>
+                    {onTrip ? "On Trip" : v.status}
+                  </span>
                 </div>
-                <span className="text-[9px] font-black px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 shrink-0">
-                  {v.status}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

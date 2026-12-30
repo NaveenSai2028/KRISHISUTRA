@@ -693,6 +693,22 @@ export function AppDataProvider({ children }) {
     }
   };
 
+  const updateReverseListingStatus = (listingId, status) => {
+    setState((prev) => ({
+      ...prev,
+      reverseListings: prev.reverseListings.map((l) =>
+        l.id === listingId ? { ...l, status } : l
+      ),
+    }));
+    if (isSupabaseConfigured && supabase) {
+      supabase
+        .from("ks_reverse_listings")
+        .update({ status })
+        .eq("id", listingId)
+        .then(({ error }) => logDbError("updateReverseListingStatus", error));
+    }
+  };
+
   const cancelCounterQuote = (quoteId, cancelledBy = "Seller") => {
     const cancelledAt = new Date().toLocaleString();
     setState((prev) => ({
@@ -808,6 +824,7 @@ export function AppDataProvider({ children }) {
         markVehicleReceived,
         updateVehicleTracking,
         cancelReverseListing,
+        updateReverseListingStatus,
         toggleStatus,
         deleteItem,
         resetDemoData,

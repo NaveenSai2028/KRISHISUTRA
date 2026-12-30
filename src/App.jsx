@@ -179,7 +179,7 @@ function MainApp() {
 
         <main className="flex-1 w-full max-w-[1400px] mx-auto p-3.5 sm:p-6 lg:p-8">
           {isVehicle ? (
-            <VehicleOwnerHub activeSection={activeTab} />
+            <VehicleOwnerHub activeSection={activeTab} onNavigate={handleNavigate} />
           ) : isBuyer || isReverse ? (
             <BuyerReverseHub role={role} activeSection={activeTab} />
           ) : (

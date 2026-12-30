@@ -69,16 +69,16 @@ export default function AgriRideLogistics({ preselectedMandi }) {
     return exact.length > 0 ? exact : vehicleOwners;
   }, [vehicleOwners, selectedVehicle]);
 
-  const handleBookVehicle = (owner, status = "Driver Assigned") => {
+  const handleBookVehicle = (owner, status = "Requested") => {
     const driver = owner || matchingOwners[0];
     const booking = addVehicleBooking({
       farmerName: authUser?.name || "Sivaiah Naidu",
       cropName: chosenCrop.name,
       qtyQtl: quantityQtl,
       vehicleType: selectedVehicle.name,
-      driverName: status === "Requested" ? "Awaiting Nearby Driver" : driver?.ownerName || "Assigned Driver",
+      driverName: owner ? driver?.ownerName || "Requested Driver" : "Awaiting Nearby Driver",
       driverPhone: driver?.phone || "+91 94409 12384",
-      plate: status === "Requested" ? "OPEN REQUEST" : driver?.vehiclePlate || "AP 39 KS 2026",
+      plate: owner ? driver?.vehiclePlate || "PENDING" : "OPEN REQUEST",
       pickupLocation: pickupLocation.trim() || authUser?.village || "Palamaner Farm Gate",
       destination: chosenMandi.name,
       distanceKm: chosenMandi.distanceKm,
@@ -87,7 +87,9 @@ export default function AgriRideLogistics({ preselectedMandi }) {
       trackingProgress: status === "Requested" ? 0 : 15,
     });
     setActiveBooking(booking);
-    setTrackingId(booking.id);
+    if (status !== "Requested") {
+      setTrackingId(booking.id);
+    }
     confetti({ particleCount: 85, spread: 70, origin: { y: 0.6 } });
   };
 
@@ -258,7 +260,10 @@ export default function AgriRideLogistics({ preselectedMandi }) {
             </div>
             <div>
               <div className="text-[11px] font-black uppercase tracking-wider text-emerald-300">
-                {t("bookingConfirmed")} • {activeBooking.bookingCode} • OTP: {activeBooking.otp}
+                {activeBooking.status === "Requested"
+                  ? "Request Sent • Waiting in Driver's Available Orders"
+                  : t("bookingConfirmed")}{" "}
+                • {activeBooking.bookingCode} • OTP: {activeBooking.otp}
               </div>
               <div className="text-base sm:text-lg font-black">
                 {activeBooking.vehicleType} — {activeBooking.driverName} ({activeBooking.plate})
@@ -434,7 +439,7 @@ export default function AgriRideLogistics({ preselectedMandi }) {
                   Broadcast Request to Nearby Drivers
                 </button>
                 <span className="text-xs font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {matchingOwners.length} Ready
+                  {matchingOwners.filter((o) => o.status !== "On Trip").length} Available
                 </span>
               </div>
             </div>

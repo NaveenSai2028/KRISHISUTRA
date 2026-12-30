@@ -52,6 +52,7 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
     registerBuyer,
     registerReverseListing,
     cancelReverseListing,
+    updateReverseListingStatus,
     cancelCounterQuote,
     updateVehicleTracking,
     markVehicleReceived,
@@ -100,11 +101,21 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
     () => deals.filter((d) => d.status === "Received"),
     [deals]
   );
+  const openLots = useMemo(
+    () =>
+      reverseListings.filter(
+        (l) => l.status !== "Cancelled" && l.status !== "Order Placed" && l.status !== "Received"
+      ),
+    [reverseListings]
+  );
   const activeTransport = useMemo(
     () =>
       vehicleBookings.find(
-        (b) => b.status !== "Cancelled" && b.status !== "Received"
-      ) || vehicleBookings[0] || null,
+        (b) =>
+          b.status !== "Requested" &&
+          b.status !== "Cancelled" &&
+          b.status !== "Received"
+      ) || null,
     [vehicleBookings]
   );
 
@@ -134,6 +145,7 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
       totalAmount: qty * rate,
       paymentTerms: "Instant UPI on Weighment",
     });
+    updateReverseListingStatus(lot.id, "Order Placed");
     confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
   };
 
@@ -212,7 +224,7 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
           <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-center">
             <div className="text-[10px] font-bold text-amber-200 uppercase">Available</div>
             <div className="text-xl font-black">
-              {isReverse ? buyers.length : reverseListings.filter((l) => l.status !== "Cancelled").length}
+              {isReverse ? buyers.length : openLots.length}
             </div>
           </div>
           <div className="rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-center">
@@ -406,85 +418,6 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
       {/* AVAILABLE ORDERS / LOTS */}
       {activeSection === "ord_available" && (
         <div className="space-y-5">
-          {!isReverse && (
-            <form onSubmit={handlePostBulkRequirement} className="ks-card rounded-3xl p-5 sm:p-6 space-y-4 border-2 border-emerald-200/80">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
-                    <PlusCircle className="w-4 h-4 text-emerald-600" />
-                    Post Bulk Purchase Quote (Live to All Farmers)
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    For Functions, Hotels, Vegetable Shopkeepers, Blinkit, JioMart & Bulk Traders.
-                  </p>
-                </div>
-              </div>
-
-              {/* Buyer Type Pills */}
-              <div className="flex flex-wrap gap-2">
-                {BUYER_TYPES.filter((bt) => bt.id !== "all").map((bt) => {
-                  const active = bulkCategory === bt.id;
-                  return (
-                    <button
-                      type="button"
-                      key={bt.id}
-                      onClick={() => setBulkCategory(bt.id)}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-black border transition flex items-center gap-1.5 ${
-                        active
-                          ? "bg-slate-900 text-amber-300 border-slate-900 shadow"
-                          : "bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-400"
-                      }`}
-                    >
-                      <span>{bt.emoji}</span>
-                      <span>{bt.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-                <select
-                  value={bulkCropId}
-                  onChange={(e) => setBulkCropId(e.target.value)}
-                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
-                >
-                  {CROPS.map((c) => (
-                    <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>
-                  ))}
-                </select>
-                <input
-                  type="number"
-                  min="1"
-                  value={bulkQty}
-                  onChange={(e) => setBulkQty(e.target.value)}
-                  placeholder="Bulk Qty (Qtl)"
-                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
-                />
-                <input
-                  type="number"
-                  min="100"
-                  value={bulkRate}
-                  onChange={(e) => setBulkRate(e.target.value)}
-                  placeholder="Offer ₹ / Qtl"
-                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
-                />
-                <input
-                  type="text"
-                  value={bulkWindow}
-                  onChange={(e) => setBulkWindow(e.target.value)}
-                  placeholder="Delivery window"
-                  className="px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold"
-                />
-                <button
-                  type="submit"
-                  className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black transition shadow"
-                >
-                  {bulkPosted ? "✓ Bulk Quote Live!" : "Publish Bulk Order"}
-                </button>
-              </div>
-            </form>
-          )}
-
           {isReverse && (
             <form onSubmit={handlePostLot} className="ks-card rounded-3xl p-5 space-y-3">
               <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
@@ -530,10 +463,12 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
           <div className="ks-card rounded-3xl p-5 sm:p-6 space-y-3">
             <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
               <Package className="w-4 h-4 text-emerald-600" />
-              {isReverse ? `Your Reverse Market Lots (${reverseListings.length})` : `Available Farmer Lots (${reverseListings.length})`}
+              {isReverse
+                ? `Your Reverse Market Lots (${reverseListings.length})`
+                : `Available Farmer Lots (${openLots.length})`}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              {reverseListings.map((lot) => {
+              {(isReverse ? reverseListings : openLots).map((lot) => {
                 const isCancelled = lot.status === "Cancelled";
                 return (
                   <div key={lot.id} className={`p-4 rounded-2xl border space-y-2 ${isCancelled ? "bg-rose-50 border-rose-200" : "bg-slate-50 border-slate-200"}`}>
