@@ -75,7 +75,7 @@ export default function LoginPage() {
     loginUser(demoMap[demoRole]);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -89,7 +89,7 @@ export default function LoginPage() {
         return;
       }
       const trimmed = phone.trim();
-      const authResult = authenticateAccount(trimmed, password);
+      const authResult = await authenticateAccount(trimmed, password);
       if (authResult.ok) {
         loginUser(authResult.user);
         return;
@@ -142,7 +142,7 @@ export default function LoginPage() {
       return;
     }
 
-    const accountRecord = registerAccount({
+    const accountRecord = await registerAccount({
       name: name.trim(),
       phone: phone.trim(),
       password,
