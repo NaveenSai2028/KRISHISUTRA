@@ -9,9 +9,11 @@ import {
   PhoneCall,
   IndianRupee,
   ShieldCheck,
+  FileDown,
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 import LiveVehicleTracker from "./LiveVehicleTracker";
+import { downloadInvoicePdf } from "../utils/invoicePdf";
 
 const FEE_RATE = 0.05;
 
@@ -393,13 +395,39 @@ export default function VehicleOwnerHub({ activeSection = "veh_live", onNavigate
                       </div>
                       <div className="text-slate-600">{b.farmerName} • {b.pickupLocation || "Farm Gate"} → {b.destination}</div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-black text-slate-900">
-                        {cancelled ? "₹0" : `Net ₹${(Number(b.fare) - fee).toLocaleString()}`}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <div className="font-black text-slate-900">
+                          {cancelled ? "₹0" : `Net ₹${(Number(b.fare) - fee).toLocaleString()}`}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {cancelled ? "Cancelled" : `Fare ₹${Number(b.fare).toLocaleString()} • 5% Fee ₹${fee}`}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-slate-500">
-                        {cancelled ? "Cancelled" : `Fare ₹${Number(b.fare).toLocaleString()} • 5% Fee ₹${fee}`}
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadInvoicePdf({
+                            ref: b.bookingCode,
+                            title: "Transport Receipt",
+                            type: "Vehicle Rental",
+                            date: b.receivedAt || b.createdAt || "Today",
+                            fromParty: `${b.farmerName} (${b.pickupLocation || "Farm Gate"})`,
+                            toParty: `${b.driverName} (${b.vehicleType} • ${b.plate})`,
+                            description: `${b.cropName} Transport → ${b.destination}`,
+                            qtyLabel: `${b.qtyQtl} Qtl • ${b.distanceKm} km`,
+                            gross: b.fare,
+                            feeRate: FEE_RATE,
+                            status: b.status,
+                            otp: b.otp,
+                          })
+                        }
+                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-black inline-flex items-center gap-1"
+                        title="Download PDF Invoice"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>PDF</span>
+                      </button>
                     </div>
                   </div>
                 );

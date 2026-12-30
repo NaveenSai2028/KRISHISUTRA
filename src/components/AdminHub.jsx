@@ -14,9 +14,11 @@ import {
   TrendingUp,
   Percent,
   Receipt,
+  FileDown,
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
+import { downloadInvoicePdf } from "../utils/invoicePdf";
 
 const ADMIN_PROFIT_RATE = 0.05; // 5% platform profit on every transaction
 
@@ -423,26 +425,50 @@ export default function AdminHub() {
                             </span>
                           </td>
                           <td className="py-3 px-2 text-right">
-                            {!isCancelled && !isDone && (
-                              <div className="inline-flex items-center gap-1">
-                                <button
-                                  onClick={() => (tx.type === "deal" ? markDealReceived(tx.id) : markVehicleReceived(tx.id))}
-                                  className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"
-                                >
-                                  {tx.type === "deal" ? "Received" : "Delivered"}
-                                </button>
-                                <button
-                                  onClick={() =>
-                                    tx.type === "deal"
-                                      ? cancelDeal(tx.id, "Admin", "Cancelled from Admin Console")
-                                      : cancelVehicleBooking(tx.id, "Admin", "Cancelled from Admin Console")
-                                  }
-                                  className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            )}
+                            <div className="inline-flex items-center gap-1 justify-end">
+                              <button
+                                onClick={() =>
+                                  downloadInvoicePdf({
+                                    ref: tx.ref,
+                                    title: "Admin Ledger Invoice",
+                                    type: tx.typeLabel,
+                                    date: tx.createdAt,
+                                    fromParty: tx.parties.split(/→|↔/)[0]?.trim() || "Seller",
+                                    toParty: tx.parties.split(/→|↔/)[1]?.trim() || "Buyer",
+                                    description: tx.detail,
+                                    qtyLabel: tx.typeLabel,
+                                    gross: tx.gross,
+                                    feeRate: ADMIN_PROFIT_RATE,
+                                    status: tx.status,
+                                    notes: isCancelled ? `Cancelled by ${tx.cancelledBy}: ${tx.cancelReason}` : "",
+                                  })
+                                }
+                                className="px-2 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-[10px] font-bold inline-flex items-center gap-1"
+                                title="Download PDF Invoice"
+                              >
+                                <FileDown className="w-3 h-3" /> PDF
+                              </button>
+                              {!isCancelled && !isDone && (
+                                <>
+                                  <button
+                                    onClick={() => (tx.type === "deal" ? markDealReceived(tx.id) : markVehicleReceived(tx.id))}
+                                    className="px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold"
+                                  >
+                                    {tx.type === "deal" ? "Received" : "Delivered"}
+                                  </button>
+                                  <button
+                                    onClick={() =>
+                                      tx.type === "deal"
+                                        ? cancelDeal(tx.id, "Admin", "Cancelled from Admin Console")
+                                        : cancelVehicleBooking(tx.id, "Admin", "Cancelled from Admin Console")
+                                    }
+                                    className="px-2 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-bold"
+                                  >
+                                    Cancel
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );

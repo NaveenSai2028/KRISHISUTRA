@@ -11,11 +11,18 @@ import {
   Handshake,
   Trash2,
   CalendarClock,
+  Heart,
+  RotateCcw,
+  FileDown,
+  TrendingUp,
 } from "lucide-react";
 import confetti from "canvas-confetti";
 import { CROPS } from "../data/mockData";
 import { useAppData } from "../context/AppDataContext";
 import LiveVehicleTracker from "./LiveVehicleTracker";
+import { downloadInvoicePdf } from "../utils/invoicePdf";
+
+const FAV_KEY = "krishisutra_fav_farmers";
 
 const FEE_RATE = 0.05;
 
@@ -77,6 +84,74 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
   const [bulkFrequency, setBulkFrequency] = useState("Daily");
   const [bulkQuality, setBulkQuality] = useState("Fresh Grade-A produce");
   const [bulkPosted, setBulkPosted] = useState(false);
+  const [repeatedMsg, setRepeatedMsg] = useState("");
+  const [favFarmers, setFavFarmers] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+    } catch {
+      return [];
+    }
+  });
+
+  const toggleFavFarmer = (farmerKey) => {
+    setFavFarmers((prev) => {
+      const next = prev.includes(farmerKey)
+        ? prev.filter((k) => k !== farmerKey)
+        : [...prev, farmerKey];
+      try {
+        localStorage.setItem(FAV_KEY, JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleRepeatOrder = (deal) => {
+    confirmDeal({
+      buyerId: deal.buyerId || authUser?.id || "buyer-live",
+      buyerName: authUser?.name || deal.buyerName,
+      categoryLabel: deal.categoryLabel || "Repeat Order",
+      farmerName: deal.farmerName,
+      cropName: deal.cropName,
+      qtyQtl: Number(deal.qtyQtl) || 10,
+      ratePerQtl: Number(deal.ratePerQtl) || 2000,
+      totalAmount: Number(deal.totalAmount) || 0,
+      paymentTerms: deal.paymentTerms || "Instant UPI on Weighment",
+    });
+    setRepeatedMsg(`Repeated ${deal.qtyQtl} Qtl ${deal.cropName} from ${deal.farmerName}!`);
+    confetti({ particleCount: 60, spread: 60, origin: { y: 0.65 } });
+    setTimeout(() => setRepeatedMsg(""), 2800);
+  };
+
+  // Illustrative 7-day demand forecast based on selected crop + frequency
+  const demandForecast = useMemo(() => {
+    const crop = CROPS.find((c) => c.id === bulkCropId) || CROPS[0];
+    const perDay = Math.max(1, Number(bulkQty) || 20);
+    const freqMult =
+      bulkFrequency === "Daily" ? 7 : bulkFrequency === "Every 2 Days" ? 4 : 1;
+    const weeklyNeed = perDay * freqMult;
+    const baseLevel =
+      crop.perishability === "High" ? 86 : crop.perishability === "Medium" ? 72 : 58;
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const curve = [0.85, 0.9, 1.0, 0.95, 1.15, 1.22, 1.08];
+    const bars = days.map((d, i) => ({
+      day: d,
+      score: Math.min(100, Math.round(baseLevel * curve[i])),
+    }));
+    const lowBid = Math.round(crop.avgPrice * 0.98);
+    const highBid = Math.round(crop.avgPrice * 1.09);
+    const peakDay = bars.reduce((a, b) => (b.score > a.score ? b : a), bars[0]);
+    return {
+      crop,
+      weeklyNeed,
+      levelLabel: baseLevel >= 80 ? "High Surge" : baseLevel >= 68 ? "Rising" : "Steady",
+      lowBid,
+      highBid,
+      peakDay: peakDay.day,
+      bars,
+    };
+  }, [bulkCropId, bulkQty, bulkFrequency]);
 
   const myDailyBids = useMemo(() => {
     const myName = (authUser?.name || "").toLowerCase();
@@ -365,6 +440,59 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
                 </div>
               )}
             </form>
+
+          {/* 7-DAY DEMAND FORECASTING & BID GUIDANCE */}
+          <div className="ks-card rounded-3xl p-5 sm:p-6 space-y-4 border border-amber-200/80">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
+                  <TrendingUp className="w-4 h-4 text-emerald-600" />
+                  <span>Demand Forecasting — {demandForecast.crop.emoji} {demandForecast.crop.name}</span>
+                  <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 text-amber-900">
+                    {demandForecast.levelLabel}
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Illustrative 7-day procurement demand forecast based on perishability & your {bulkFrequency} order schedule.
+                </p>
+              </div>
+              <div className="text-right">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Est. Weekly Volume</div>
+                <div className="text-lg font-black text-emerald-700">{demandForecast.weeklyNeed} Qtl / week</div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+              <div className="md:col-span-8 grid grid-cols-7 gap-2 items-end h-28 pt-4">
+                {demandForecast.bars.map((bar) => (
+                  <div key={bar.day} className="flex flex-col items-center gap-1 h-full justify-end">
+                    <span className="text-[10px] font-bold text-slate-600">{bar.score}%</span>
+                    <div className="w-full rounded-t-xl bg-slate-100 h-16 flex items-end overflow-hidden">
+                      <div
+                        className={`w-full rounded-t-xl transition-all duration-500 ${
+                          bar.day === demandForecast.peakDay ? "bg-amber-400" : "bg-emerald-500"
+                        }`}
+                        style={{ height: `${bar.score}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-black text-slate-600">{bar.day}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="md:col-span-4 space-y-2 text-xs">
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                  <div className="text-[10px] font-bold uppercase text-emerald-700">Suggested Bid Range</div>
+                  <div className="text-base font-black text-emerald-900">
+                    ₹{demandForecast.lowBid.toLocaleString()} – ₹{demandForecast.highBid.toLocaleString()} / Qtl
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-amber-50 border border-amber-200">
+                  <div className="text-[10px] font-bold uppercase text-amber-800">Peak Demand Day</div>
+                  <div className="font-black text-slate-900">{demandForecast.peakDay} — Lock bid 24h early</div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -388,28 +516,71 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
             </div>
           )}
 
-          {/* FARMER PICKUP DIRECTORY */}
+          {/* FAVOURITE FARMERS + ACTIVE FARMER LOCATIONS */}
+          {!isReverse && favFarmers.length > 0 && (
+            <div className="ks-card rounded-3xl p-5 space-y-3 border border-rose-200/80">
+              <h3 className="font-black text-slate-900 text-sm uppercase tracking-wider flex items-center gap-2">
+                <Heart className="w-4 h-4 text-rose-500 fill-rose-500" />
+                Favourite Farmers ({favFarmers.length})
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {farmers
+                  .filter((f) => favFarmers.includes(f.id) || favFarmers.includes(f.name))
+                  .map((f) => (
+                    <div key={f.id} className="p-3 rounded-2xl bg-rose-50/60 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <div className="font-black text-slate-900 truncate">{f.name}</div>
+                        <div className="text-slate-600 truncate">{f.village}</div>
+                      </div>
+                      <a href={`tel:${f.phone}`} className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0">
+                        Call
+                      </a>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
           <div className="ks-card rounded-3xl p-5 sm:p-6 space-y-3">
             <h3 className="font-black text-slate-900 text-base flex items-center gap-2">
               <MapPin className="w-4 h-4 text-emerald-600" />
               Active Farmer Locations ({farmers.length})
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {farmers.map((f) => (
-                <div key={f.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                  <div className="font-black text-slate-900 text-sm">{f.name}</div>
-                  <div className="text-slate-600 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>{f.village}</span>
+              {farmers.map((f) => {
+                const isFav = favFarmers.includes(f.id) || favFarmers.includes(f.name);
+                return (
+                  <div key={f.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="font-black text-slate-900 text-sm truncate">{f.name}</div>
+                      {!isReverse && (
+                        <button
+                          type="button"
+                          onClick={() => toggleFavFarmer(f.id)}
+                          className={`p-1 rounded-lg border transition ${
+                            isFav
+                              ? "bg-rose-50 border-rose-300 text-rose-600"
+                              : "bg-white border-slate-200 text-slate-400 hover:text-rose-500"
+                          }`}
+                          title={isFav ? "Remove from favourites" : "Save favourite farmer"}
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-rose-500" : ""}`} />
+                        </button>
+                      )}
+                    </div>
+                    <div className="text-slate-600 flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                      <span>{f.village}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[11px] text-slate-500">{(f.crops || []).join(", ")}</span>
+                      <a href={`tel:${f.phone}`} className="text-emerald-700 font-bold inline-flex items-center gap-1">
+                        <PhoneCall className="w-3 h-3" /> Call
+                      </a>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[11px] text-slate-500">{(f.crops || []).join(", ")}</span>
-                    <a href={`tel:${f.phone}`} className="text-emerald-700 font-bold inline-flex items-center gap-1">
-                      <PhoneCall className="w-3 h-3" /> Call
-                    </a>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -635,18 +806,68 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             Completed Orders ({completedDeals.length})
           </h3>
+          {repeatedMsg && (
+            <div className="p-3 rounded-2xl bg-emerald-100 border border-emerald-400 text-emerald-900 text-xs font-black">
+              {repeatedMsg}
+            </div>
+          )}
           {completedDeals.length === 0 ? (
             <div className="p-8 text-center text-sm text-slate-500">Completed orders will appear here once marked received.</div>
           ) : (
-            completedDeals.map((d) => (
-              <div key={d.id} className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div>
-                  <strong>{d.contractNo}</strong> • {d.farmerName} → {d.buyerName}
-                  <div className="text-slate-600">{d.qtyQtl} Qtl {d.cropName}</div>
+            completedDeals.map((d) => {
+              const isFav = favFarmers.includes(d.farmerName);
+              return (
+                <div key={d.id} className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div>
+                    <strong className="text-slate-900">{d.contractNo}</strong> • {d.farmerName} → {d.buyerName}
+                    <div className="text-slate-600">{d.qtyQtl} Qtl {d.cropName}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="font-black text-emerald-800 text-sm mr-1">₹{Number(d.totalAmount).toLocaleString()}</div>
+                    {!isReverse && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => toggleFavFarmer(d.farmerName)}
+                          className={`p-1.5 rounded-xl border transition ${isFav ? "bg-rose-50 border-rose-300 text-rose-600" : "bg-white border-slate-200 text-slate-400"}`}
+                          title="Favourite farmer"
+                        >
+                          <Heart className={`w-3.5 h-3.5 ${isFav ? "fill-rose-500" : ""}`} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRepeatOrder(d)}
+                          className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-amber-300 font-black inline-flex items-center gap-1"
+                        >
+                          <RotateCcw className="w-3 h-3" /> Repeat Order
+                        </button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        downloadInvoicePdf({
+                          ref: d.contractNo,
+                          title: "Produce Deal Invoice",
+                          type: d.categoryLabel || "Produce Deal",
+                          date: d.receivedAt || d.createdAt || "Today",
+                          fromParty: d.farmerName,
+                          toParty: d.buyerName,
+                          description: d.cropName,
+                          qtyLabel: `${d.qtyQtl} Qtl @ ₹${Number(d.ratePerQtl || 0).toLocaleString()}/qtl`,
+                          gross: d.totalAmount,
+                          feeRate: FEE_RATE,
+                          status: d.status,
+                        })
+                      }
+                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-black inline-flex items-center gap-1"
+                    >
+                      <FileDown className="w-3 h-3" /> PDF
+                    </button>
+                  </div>
                 </div>
-                <div className="font-black text-emerald-800 text-sm">₹{Number(d.totalAmount).toLocaleString()}</div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       )}
@@ -698,13 +919,47 @@ export default function BuyerReverseHub({ role = "buyer", activeSection = "ord_l
                       </div>
                       <div className="text-slate-600">{d.farmerName} → {d.buyerName} • {d.qtyQtl} Qtl {d.cropName}</div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-black text-slate-900">
-                        {cancelled ? "₹0" : `₹${Number(d.totalAmount).toLocaleString()}`}
+                    <div className="flex items-center gap-2 shrink-0">
+                      <div className="text-right">
+                        <div className="font-black text-slate-900">
+                          {cancelled ? "₹0" : `₹${Number(d.totalAmount).toLocaleString()}`}
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {cancelled ? "Cancelled" : `5% Fee ₹${fee} • Net ₹${(Number(d.totalAmount) - fee).toLocaleString()}`}
+                        </div>
                       </div>
-                      <div className="text-[10px] text-slate-500">
-                        {cancelled ? "Cancelled" : `5% Fee ₹${fee} • Net ₹${(Number(d.totalAmount) - fee).toLocaleString()}`}
-                      </div>
+                      {!isReverse && !cancelled && (
+                        <button
+                          type="button"
+                          onClick={() => handleRepeatOrder(d)}
+                          className="px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-amber-300 text-[10px] font-black inline-flex items-center gap-1"
+                          title="Repeat this order"
+                        >
+                          <RotateCcw className="w-3 h-3" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadInvoicePdf({
+                            ref: d.contractNo,
+                            title: "Produce Deal Invoice",
+                            type: d.categoryLabel || "Produce Deal",
+                            date: d.receivedAt || d.createdAt || "Today",
+                            fromParty: d.farmerName,
+                            toParty: d.buyerName,
+                            description: d.cropName,
+                            qtyLabel: `${d.qtyQtl} Qtl @ ₹${Number(d.ratePerQtl || 0).toLocaleString()}/qtl`,
+                            gross: d.totalAmount,
+                            feeRate: FEE_RATE,
+                            status: d.status,
+                          })
+                        }
+                        className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-black inline-flex items-center gap-1"
+                        title="Download PDF Invoice"
+                      >
+                        <FileDown className="w-3.5 h-3.5" /> PDF
+                      </button>
                     </div>
                   </div>
                 );

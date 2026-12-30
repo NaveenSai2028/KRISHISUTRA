@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import confetti from "canvas-confetti";
-import { CROPS, VEHICLES } from "../data/mockData";
+import { CROPS, VEHICLES, LOCATIONS } from "../data/mockData";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -214,6 +214,11 @@ export default function RegistrationsHub() {
       )}
 
       {/* FORM + LIVE DETAILS GRID */}
+      <datalist id="ks-reg-locations">
+        {LOCATIONS.map((loc) => (
+          <option key={loc} value={loc} />
+        ))}
+      </datalist>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT: REGISTRATION FORM */}
         <div className="lg:col-span-6 ks-card rounded-3xl p-5 sm:p-6">
@@ -223,7 +228,7 @@ export default function RegistrationsHub() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input required value={fName} onChange={(e) => setFName(e.target.value)} placeholder="Enter Name" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 <input required value={fPhone} onChange={(e) => setFPhone(e.target.value)} placeholder="Enter Phone Number" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-                <input required value={fVillage} onChange={(e) => setFVillage(e.target.value)} placeholder="Enter Location" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                <input required list="ks-reg-locations" value={fVillage} onChange={(e) => setFVillage(e.target.value)} placeholder="Select or Enter Location" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 <input value={fUpi} onChange={(e) => setFUpi(e.target.value)} placeholder="UPI ID for Instant Payout" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
               </div>
               <div>
@@ -258,7 +263,7 @@ export default function RegistrationsHub() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input required value={rName} onChange={(e) => setRName(e.target.value)} placeholder="Farmer / Coordinator Name *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <input required value={rPhone} onChange={(e) => setRPhone(e.target.value)} placeholder="Mobile Number *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
-                <input required value={rVillage} onChange={(e) => setRVillage(e.target.value)} placeholder="Pickup Village / Location *" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+                <input required list="ks-reg-locations" value={rVillage} onChange={(e) => setRVillage(e.target.value)} placeholder="Select or Enter Pickup Location *" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <select value={rCropId} onChange={(e) => setRCropId(e.target.value)} className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
                   {CROPS.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
                 </select>
@@ -299,7 +304,7 @@ export default function RegistrationsHub() {
                   ))}
                 </select>
                 <input required value={vPlate} onChange={(e) => setVPlate(e.target.value)} placeholder="Vehicle No. (AP 39 XX 1234) *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold uppercase" />
-                <input required value={vHub} onChange={(e) => setVHub(e.target.value)} placeholder="Stand / Village Hub *" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+                <input required list="ks-reg-locations" value={vHub} onChange={(e) => setVHub(e.target.value)} placeholder="Select or Enter Stand / Village Hub *" className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <input type="number" value={vBase} onChange={(e) => setVBase(e.target.value)} placeholder="Base Fare (₹)" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <input type="number" value={vPerKm} onChange={(e) => setVPerKm(e.target.value)} placeholder="Per km Rate (₹)" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
               </div>
@@ -322,7 +327,7 @@ export default function RegistrationsHub() {
                 </select>
                 <input required value={bContact} onChange={(e) => setBContact(e.target.value)} placeholder="Contact Person *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <input required value={bPhone} onChange={(e) => setBPhone(e.target.value)} placeholder="Mobile Number *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
-                <input required value={bLocation} onChange={(e) => setBLocation(e.target.value)} placeholder="Location / Area *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
+                <input required list="ks-reg-locations" value={bLocation} onChange={(e) => setBLocation(e.target.value)} placeholder="Select or Enter Location / Area *" className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold" />
                 <select value={bCropId} onChange={(e) => setBCropId(e.target.value)} className="px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold">
                   {CROPS.map((c) => <option key={c.id} value={c.id}>{c.emoji} {c.name}</option>)}
                 </select>

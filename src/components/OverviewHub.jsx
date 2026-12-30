@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useMemo } from "react";
 import {
   Sparkles,
   Handshake,
@@ -9,10 +9,13 @@ import {
   Mic,
   TrendingUp,
   Users,
+  BarChart3,
+  Clock,
 } from "lucide-react";
 import { CROPS, MANDIS, VEHICLES } from "../data/mockData";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
+import CropPriceChart from "./CropPriceChart";
 
 const PLATFORM_FEE_RATE = 0.05;
 
@@ -39,6 +42,107 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
   );
   const platformFee5 = Math.round(totalSalesGross * PLATFORM_FEE_RATE);
   const farmerNetSales = totalSalesGross - platformFee5;
+  const [selectedChartCropId, setSelectedChartCropId] = useState("tomato");
+  const [rateTypeFilter, setRateTypeFilter] = useState("all");
+  const [rateSort, setRateSort] = useState("default");
+  const lastUpdatedLabel = useMemo(
+    () => new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) + " IST",
+    []
+  );
+
+  const RATE_TYPE_GROUPS = [
+    { id: "all", label: "All" },
+    { id: "Grain", label: "Grains" },
+    { id: "Floriculture", label: "Flowers" },
+    { id: "Vegetable", label: "Vegetables" },
+    { id: "Tree Crop", label: "Coconuts" },
+  ];
+
+  const filteredAndSortedRates = useMemo(() => {
+    const rows = CROPS.map((crop) => {
+      const topMandi = [...activeMandis].sort(
+        (a, b) => (b.ratePerQtl[crop.id] || 0) - (a.ratePerQtl[crop.id] || 0)
+      )[0];
+      const mandiRate = topMandi?.ratePerQtl[crop.id] || crop.avgPrice;
+      const bestBuyer = buyers
+        .filter((b) => b.targetCrop === crop.id)
+        .sort((a, b) => b.offeredRatePerQtl - a.offeredRatePerQtl)[0];
+      const buyerRate = bestBuyer?.offeredRatePerQtl || Math.round(mandiRate * 1.08);
+      const diff = buyerRate - mandiRate;
+      const groupKey =
+        crop.category === "Grain" || crop.category === "Floriculture" || crop.category === "Tree Crop"
+          ? crop.category
+          : "Vegetable";
+      return { crop, mandiRate, buyerRate, diff, groupKey };
+    }).filter((r) => rateTypeFilter === "all" || r.groupKey === rateTypeFilter);
+
+    if (rateSort === "rate_desc") return [...rows].sort((a, b) => b.buyerRate - a.buyerRate);
+    if (rateSort === "rate_asc") return [...rows].sort((a, b) => a.buyerRate - b.buyerRate);
+    if (rateSort === "adv_desc") return [...rows].sort((a, b) => b.diff - a.diff);
+    if (rateSort === "name_asc") return [...rows].sort((a, b) => a.crop.name.localeCompare(b.crop.name));
+    return rows;
+  }, [activeMandis, buyers, rateTypeFilter, rateSort]);
+
+  // Crop-wise Profit / Loss Analytics (uses real deals if present, plus direct-vs-trader comparison)
+  const cropPnL = useMemo(() => {
+    const localTrader = MANDIS.find((m) => m.id === "local_trader");
+    if (myActiveDeals.length > 0) {
+      const grouped = {};
+      myActiveDeals.forEach((d) => {
+        const key = (d.cropName || "Crop").split(" (")[0];
+        const cropMeta = CROPS.find((c) => key.toLowerCase().includes(c.name.toLowerCase())) || CROPS[0];
+        const qty = Number(d.qtyQtl) || 0;
+        const gross = Number(d.totalAmount) || 0;
+        const fee = Math.round(gross * PLATFORM_FEE_RATE);
+        const traderRate = localTrader?.ratePerQtl[cropMeta.id] || Math.round(cropMeta.avgPrice * 0.85);
+        const traderGross = qty * traderRate;
+        if (!grouped[key]) {
+          grouped[key] = { crop: key, emoji: cropMeta.emoji, qty: 0, gross: 0, fee: 0, traderGross: 0 };
+        }
+        grouped[key].qty += qty;
+        grouped[key].gross += gross;
+        grouped[key].fee += fee;
+        grouped[key].traderGross += traderGross;
+      });
+      return Object.values(grouped).map((row) => ({
+        ...row,
+        net: row.gross - row.fee,
+        pnl: row.gross - row.fee - row.traderGross,
+        isEstimate: false,
+      }));
+    }
+    // Estimated potential across top 4 crops if no deals yet
+    return CROPS.slice(0, 5).map((crop) => {
+      const bestBuyer = buyers
+        .filter((b) => b.targetCrop === crop.id)
+        .sort((a, b) => b.offeredRatePerQtl - a.offeredRatePerQtl)[0];
+      const qty = crop.defaultQty || 20;
+      const buyerRate = bestBuyer?.offeredRatePerQtl || crop.avgPrice;
+      const gross = qty * buyerRate;
+      const fee = Math.round(gross * PLATFORM_FEE_RATE);
+      const traderRate = localTrader?.ratePerQtl[crop.id] || Math.round(crop.avgPrice * 0.85);
+      const traderGross = qty * traderRate;
+      return {
+        crop: crop.name,
+        emoji: crop.emoji,
+        qty,
+        gross,
+        fee,
+        traderGross,
+        net: gross - fee,
+        pnl: gross - fee - traderGross,
+        isEstimate: true,
+      };
+    });
+  }, [myActiveDeals, buyers]);
+
+  const maxAbsPnl = Math.max(1, ...cropPnL.map((r) => Math.abs(r.pnl)));
+  const totalPnl = cropPnL.reduce((s, r) => s + r.pnl, 0);
+  const chartCrop = CROPS.find((c) => c.id === selectedChartCropId) || CROPS[0];
+  const chartLiveBuyer = buyers
+    .filter((b) => b.targetCrop === chartCrop.id)
+    .sort((a, b) => b.offeredRatePerQtl - a.offeredRatePerQtl)[0];
+  const chartLiveRate = chartLiveBuyer?.offeredRatePerQtl || chartCrop.avgPrice;
 
   return (
     <div className="space-y-5 sm:space-y-6 animate-fade-up">
@@ -128,8 +232,10 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
             return (
               <button
                 key={crop.id}
-                onClick={() => onNavigate("buyer_market")}
-                className="ks-card rounded-2xl p-3.5 text-center flex flex-col items-center justify-center gap-1.5 group active:scale-95"
+                onClick={() => setSelectedChartCropId(crop.id)}
+                className={`ks-card rounded-2xl p-3.5 text-center flex flex-col items-center justify-center gap-1.5 group active:scale-95 ${
+                  selectedChartCropId === crop.id ? "ring-2 ring-emerald-500 border-emerald-400" : ""
+                }`}
               >
                 <div className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${crop.color} flex items-center justify-center shadow-sm group-hover:scale-110 transition`}>
                   <span className="text-2xl leading-none drop-shadow-sm">{crop.emoji}</span>
@@ -173,6 +279,65 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
         </button>
       </section>
 
+      {/* CROP-WISE PROFIT / LOSS ANALYTICS */}
+      <section className="ks-card rounded-3xl p-4 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-black text-slate-900 text-sm sm:text-base uppercase tracking-wider flex items-center gap-2">
+              <BarChart3 className="w-4 h-4 text-emerald-600" />
+              <span>Crop-Wise Profit / Loss Analytics</span>
+            </h3>
+            <p className="text-xs text-slate-500">
+              {myActiveDeals.length > 0
+                ? "Actual net payout (after 5% fee) vs local farm-gate trader rate"
+                : "Estimated direct-sale profit potential (after 5% fee) vs local trader baseline"}
+            </p>
+          </div>
+          <span
+            className={`text-xs font-black px-3 py-1 rounded-full ${
+              totalPnl >= 0 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
+            }`}
+          >
+            {totalPnl >= 0 ? `+₹${totalPnl.toLocaleString()} Gain` : `-₹${Math.abs(totalPnl).toLocaleString()} Loss`}
+          </span>
+        </div>
+
+        <div className="space-y-3">
+          {cropPnL.map((row) => {
+            const pct = Math.min(100, Math.round((Math.abs(row.pnl) / maxAbsPnl) * 100));
+            const profit = row.pnl >= 0;
+            return (
+              <div key={row.crop} className="space-y-1">
+                <div className="flex items-center justify-between text-xs gap-2">
+                  <div className="flex items-center gap-1.5 font-black text-slate-900">
+                    <span>{row.emoji}</span>
+                    <span>{row.crop}</span>
+                    <span className="text-[10px] font-semibold text-slate-500">({row.qty} Qtl)</span>
+                    {row.isEstimate && (
+                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Est.</span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="hidden sm:inline text-[11px] text-slate-500">
+                      Net ₹{row.net.toLocaleString()} vs Trader ₹{row.traderGross.toLocaleString()}
+                    </span>
+                    <span className={`font-black tabular-nums ${profit ? "text-emerald-700" : "text-rose-700"}`}>
+                      {profit ? `+₹${row.pnl.toLocaleString()}` : `-₹${Math.abs(row.pnl).toLocaleString()}`}
+                    </span>
+                  </div>
+                </div>
+                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${profit ? "bg-emerald-500" : "bg-rose-500"}`}
+                    style={{ width: `${Math.max(8, pct)}%` }}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* LIVE KPI COUNTS (Registered Farmers removed from Farmer page) */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {[
@@ -210,9 +375,69 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
               {t("liveRatesBoardSub")}
             </p>
           </div>
-          <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Live Updated
-          </span>
+          <div className="flex flex-col sm:items-end gap-1">
+            <span className="text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
+              <Clock className="w-3 h-3" />
+              Updated {lastUpdatedLabel}
+            </span>
+            <span className="text-[10px] text-slate-400">Source: Sample Mandi Feed • Click any crop row for 7d chart</span>
+          </div>
+        </div>
+
+        {/* 7-Day Historical Price Chart */}
+        <CropPriceChart
+          crop={chartCrop}
+          liveRate={chartLiveRate}
+          lastUpdated={lastUpdatedLabel}
+        />
+
+        {/* Category Filter Pills + Sorting Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {RATE_TYPE_GROUPS.map((grp) => {
+              const active = rateTypeFilter === grp.id;
+              const count =
+                grp.id === "all"
+                  ? CROPS.length
+                  : CROPS.filter((c) => {
+                      const gk =
+                        c.category === "Grain" || c.category === "Floriculture" || c.category === "Tree Crop"
+                          ? c.category
+                          : "Vegetable";
+                      return gk === grp.id;
+                    }).length;
+              return (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => setRateTypeFilter(grp.id)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black border transition flex items-center gap-1.5 ${
+                    active
+                      ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:border-emerald-300"
+                  }`}
+                >
+                  <span>{grp.label}</span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-600"}`}>
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <select
+            value={rateSort}
+            onChange={(e) => setRateSort(e.target.value)}
+            aria-label="Sort crop rates"
+            className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+          >
+            <option value="default">Sort: Default Order</option>
+            <option value="rate_desc">Sort: Rate (High → Low)</option>
+            <option value="rate_asc">Sort: Rate (Low → High)</option>
+            <option value="adv_desc">Sort: Advantage (High → Low)</option>
+            <option value="name_asc">Sort: Name (A → Z)</option>
+          </select>
         </div>
 
         <div className="overflow-x-auto">
@@ -227,25 +452,21 @@ export default function OverviewHub({ onNavigate, onOpenVoiceModal }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {CROPS.map((crop) => {
-                const topMandi = [...activeMandis].sort(
-                  (a, b) => (b.ratePerQtl[crop.id] || 0) - (a.ratePerQtl[crop.id] || 0)
-                )[0];
-                const mandiRate = topMandi?.ratePerQtl[crop.id] || crop.avgPrice;
-                const bestBuyer = buyers
-                  .filter((b) => b.targetCrop === crop.id)
-                  .sort((a, b) => b.offeredRatePerQtl - a.offeredRatePerQtl)[0];
-                const buyerRate = bestBuyer?.offeredRatePerQtl || mandiRate;
-                const diff = buyerRate - mandiRate;
-
+              {filteredAndSortedRates.map(({ crop, mandiRate, buyerRate, diff }) => {
                 return (
-                  <tr key={crop.id} className="hover:bg-emerald-50/40 transition">
+                  <tr
+                    key={crop.id}
+                    onClick={() => setSelectedChartCropId(crop.id)}
+                    className={`cursor-pointer transition ${
+                      selectedChartCropId === crop.id ? "bg-emerald-50/80" : "hover:bg-emerald-50/40"
+                    }`}
+                  >
                     <td className="py-2.5 px-2">
                       <div className="flex items-center gap-2">
                         <span className="text-lg">{crop.emoji}</span>
                         <div>
                           <div className="font-black text-slate-900">{trCrop(crop.id)}</div>
-                          <div className="text-[10px] text-slate-500">{crop.variety}</div>
+                          <div className="text-[10px] text-slate-500">{crop.variety} • {crop.category}</div>
                         </div>
                       </div>
                     </td>

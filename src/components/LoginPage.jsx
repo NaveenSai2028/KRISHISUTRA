@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useAppData } from "../context/AppDataContext";
 import { useLanguage } from "../context/LanguageContext";
-import { CROPS } from "../data/mockData";
+import { CROPS, LOCATIONS } from "../data/mockData";
 
 const ROLES = [
   { id: "farmer", label: "Farmer", emoji: "👨‍🌾", desc: "Sell & get best rates", color: "from-emerald-500 to-teal-500" },
@@ -422,15 +422,34 @@ export default function LoginPage() {
                       Village / Location
                     </label>
                     <div className="relative">
-                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        value={LOCATIONS.includes(village) ? village : village ? "__other__" : ""}
+                        onChange={(e) => {
+                          if (e.target.value === "__other__") {
+                            setVillage("");
+                          } else {
+                            setVillage(e.target.value);
+                          }
+                        }}
+                        className="w-full pl-9 pr-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white cursor-pointer"
+                      >
+                        <option value="">Select Location</option>
+                        {LOCATIONS.map((loc) => (
+                          <option key={loc} value={loc}>{loc}</option>
+                        ))}
+                        <option value="__other__">Other (Type Custom Location)</option>
+                      </select>
+                    </div>
+                    {!LOCATIONS.includes(village) && (
                       <input
                         type="text"
                         value={village}
                         onChange={(e) => setVillage(e.target.value)}
-                        placeholder="Enter Location"
-                        className="w-full pl-9 pr-3 py-3 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
+                        placeholder="Or type custom village / city name"
+                        className="mt-2 w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white"
                       />
-                    </div>
+                    )}
                   </div>
 
                   {role === "vehicle" ? (
